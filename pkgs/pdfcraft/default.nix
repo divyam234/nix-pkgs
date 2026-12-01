@@ -21,17 +21,17 @@
 }:
 
 let
-  version = "0.22.0";
+  version = "0.23.1";
 
   sources = {
     x86_64-linux = {
-      asset = "pdfcraft-0.22.0-linux-x86_64.tar.gz";
-      hash = "sha256-qJk/nuluh6zOz5CvQib/YKhLnheHrp/Y+kj/4Tlrw14=";
+      asset = "pdfcraft-0.23.1-linux-x86_64.tar.gz";
+      hash = "sha256-y6K59CU47YCL0H46T1JtfrvXOj9pWwtdSSMu78jNlDU=";
     };
 
     aarch64-linux = {
-      asset = "pdfcraft-0.22.0-linux-aarch64.tar.gz";
-      hash = "sha256-zhN3JlUBWOIsiHy49xAB47KdF0Gup0kuDw/0kFTi/gM=";
+      asset = "pdfcraft-0.23.1-linux-aarch64.tar.gz";
+      hash = "sha256-BMYQWVTC2G+aAZDPzcL6VKuqZQs3UpaSV696oUjWUKI=";
     };
   };
 
