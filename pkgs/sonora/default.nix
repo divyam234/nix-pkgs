@@ -20,12 +20,12 @@
 }:
 
 let
-  version = "0.51.0";
+  version = "0.51.1";
 
   sources = {
     x86_64-linux = {
       asset = "sonora-v${version}-x86_64-unknown-linux-gnu";
-      hash = "sha256-X10Z3nP2svzwAeXUEgFbt3EP3ey1Sm3FWZxP+qykVbE=";
+      hash = "sha256-tO52PAb7G78OUkO9MXK58q3+yZpYxIar/il5pFaBQiQ=";
     };
   };
 

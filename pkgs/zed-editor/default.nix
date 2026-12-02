@@ -8,17 +8,17 @@
 }:
 
 let
-  version = "1.30.2";
+  version = "1.31.0";
 
   sources = {
     x86_64-linux = {
       asset = "zed-linux-x86_64.tar.gz";
-      hash = "sha256-IQ5qCNxTQxIyVN+pud16boKOasKxD5jNTtG9fWjMot8=";
+      hash = "sha256-JMPn0AsGJx6fINcfS5v/mAnmoC2E9Nwowy+aqJwyK7c=";
     };
 
     aarch64-linux = {
       asset = "zed-linux-aarch64.tar.gz";
-      hash = "sha256-SX4XMih+l0/Okmj4KOEFOuOE/ewZPL2B+LDClK4O/m8=";
+      hash = "sha256-WyEQNbPzz6aZ+GO9468PhL5TreG+mDUSqbwZJHA12Jo=";
     };
   };
 
