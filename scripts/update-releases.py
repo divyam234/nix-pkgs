@@ -405,6 +405,9 @@ def prepare_npm_update(repo_root, package_name, config):
 
 
 def prepare_update(repo_root, package_name, config):
+    if config.get("source") == "github-release-flake":
+        return prepare_github_release_flake_update(repo_root, package_name, config)
+
     if config.get("source") == "github-head":
         return prepare_github_head_update(repo_root, package_name, config)
 
@@ -479,6 +482,45 @@ def prepare_update(repo_root, package_name, config):
     )
 
 
+def flake_release_pattern(input_name, repo):
+    return re.compile(
+        rf'(\b{re.escape(input_name)}\s*=\s*\{{\s*url\s*=\s*"github:{re.escape(repo)}/)([^"]+)(";)'
+    )
+
+
+def prepare_github_release_flake_update(repo_root, package_name, config):
+    package_file = repo_root / config["file"]
+    package_text = package_file.read_text()
+    pattern = flake_release_pattern(config["input"], config["repo"])
+    matches = list(pattern.finditer(package_text))
+    if len(matches) != 1:
+        raise RuntimeError(f"expected exactly one release URL for input {config['input']}")
+    old_tag = matches[0].group(2)
+    old_version = release_version({"tag_name": old_tag}, config)
+    release = select_release(run_gh_selected_releases(config), config)
+    tag = release["tag_name"]
+    new_version = release_version(release, config)
+    old_semver, new_semver = parse_semver(old_version), parse_semver(new_version)
+    if old_semver and new_semver and new_semver < old_semver:
+        raise RuntimeError(f"refusing to downgrade {package_name} from {old_version} to {new_version}")
+    if not re.fullmatch(r"[A-Za-z0-9._+-]+", tag):
+        raise RuntimeError(f"unsupported release tag: {tag}")
+    updated_text = pattern.sub(lambda match: match.group(1) + tag + match.group(3), package_text)
+    return PackageUpdate(
+        name=package_name,
+        file=package_file,
+        old_version=old_version,
+        new_version=new_version,
+        tag=tag,
+        sources={"flake": {
+            "input": config["input"],
+            "repo": config["repo"],
+        }},
+        changed=updated_text != package_text,
+        text=updated_text,
+    )
+
+
 def prepare_github_head_update(repo_root, package_name, config):
     package_file = repo_root / config["file"]
     package_text = package_file.read_text()
@@ -528,6 +570,12 @@ def prepare_github_head_update(repo_root, package_name, config):
 def verify_update(update):
     current_text = update.file.read_text()
     problems = []
+    if "flake" in update.sources:
+        source = update.sources["flake"]
+        match = flake_release_pattern(source["input"], source["repo"]).search(current_text)
+        if match is None or match.group(2) != update.tag:
+            problems.append(f"flake input release tag does not match {update.tag}")
+        return problems
     if current_version(current_text) != update.new_version:
         problems.append(f"version is {current_version(current_text)}, expected {update.new_version}")
     if "source" in update.sources:
@@ -614,6 +662,15 @@ def render_report(updates, validation):
     if not changed:
         lines.extend(["No package updates were found.", ""])
     for update in changed:
+        if "flake" in update.sources:
+            lines.extend([
+                f"## {update.name}: {update.old_version} → {update.new_version}",
+                "",
+                f"Flake input: `{update.sources['flake']['input']}`",
+                f"Release tag: `{update.tag}`",
+                "",
+            ])
+            continue
         if "source" in update.sources:
             source = update.sources["source"]
             lines.extend([
@@ -691,6 +748,10 @@ def main():
 
     changed = [update for update in updates if update.changed]
 
+    if not args.dry_run and not args.verify:
+        for update in changed:
+            if "flake" in update.sources:
+                run_command(["nix", "flake", "update", update.sources["flake"]["input"]])
 
     if not args.dry_run:
         for update in changed:
@@ -731,6 +792,9 @@ def main():
         for update in updates:
             status = "update available" if update.changed else "current"
             print(f"{update.name}: {update.old_version} -> {update.new_version} ({status})")
+            if "flake" in update.sources:
+                print(f"  flake input: {update.sources['flake']['input']} ({update.tag})")
+                continue
             if "source" in update.sources:
                 source = update.sources["source"]
                 print(f"  source: {source['rev']} {source['hash']}")

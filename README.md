@@ -29,9 +29,13 @@ NixOS and Home Manager rclone module documentation is in [modules/rclone/README.
 
 Luciole uses the upstream Nix package and Home Manager module, exposed as
 `pkgs.luciole` through the overlay and `homeManagerModules.luciole`.
-Its release tag is pinned in this flake's `inputs.luciole.url`; change that tag
-and run `nix flake update luciole` to adopt a newer stable release.
-Updating the lock alone does not advance it to a new release tag.
+The scheduled package updater selects its latest stable GitHub release,
+updates `inputs.luciole.url`, and refreshes the lock entry. Prereleases and
+development commits are excluded. To update only Luciole manually:
+
+```sh
+uv run --with pyyaml --with semver==3.0.4 python scripts/update-releases.py updates.yml luciole
+```
 
 ```sh
 ./scripts/update-all.sh

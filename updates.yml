@@ -1,4 +1,13 @@
 packages:
+  luciole:
+    source: github-release-flake
+    repo: noctalia-dev/luciole
+    file: flake.nix
+    input: luciole
+    tagPrefix: v
+    version:
+      source: tag
+
   aria2:
     repo: antman666/Aria2-Pro-Core
     file: pkgs/aria2/default.nix
