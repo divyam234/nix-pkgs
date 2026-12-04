@@ -17,8 +17,8 @@ Replace `rclone` with any package below.
 `fluxdown`, `foliate`, `hydra`, `luciole`, `mcontrolcenter`, `nordvpn`, `opencode`, `pdfcraft`, `probe`,
 `rclone`, `restic`, `sonora`, `sublime`, `tern`, `tusk`, `hakone`, `zed-editor`, `zjstatus`.
 
-`nix build .#all` excludes Hakone to avoid its lengthy source build in CI.
-Build it explicitly with `nix build .#hakone`.
+`nix build .#all` excludes Hakone and Luciole to avoid lengthy source builds in CI.
+Build them explicitly with `nix build .#hakone` or `nix build .#luciole`.
 
 
 ## Rclone modules

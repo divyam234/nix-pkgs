@@ -70,9 +70,9 @@
             inherit (pkgs) luciole;
           };
           # Both Tern variants install bin/tern.
-          packageNames = builtins.filter (name: name != "hakone" && name != "tern-headless") (
-            builtins.attrNames customPackages
-          );
+          packageNames = builtins.filter (
+            name: !(builtins.elem name [ "hakone" "luciole" "tern-headless" ])
+          ) (builtins.attrNames customPackages);
         in
         customPackages
         // {

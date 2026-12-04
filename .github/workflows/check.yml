@@ -16,6 +16,10 @@ on:
       - '!.github/workflows/**'
       - '.github/workflows/check.yml'
 
+concurrency:
+  group: check
+  cancel-in-progress: true
+
 jobs:
   check:
     runs-on: ubuntu-latest
