@@ -13,10 +13,6 @@ in
     inherit githubReleaseBinary;
   };
 
-  disktree = pkgs.callPackage ./disktree {
-    inherit gpuiApp;
-  };
-
   gost = pkgs.callPackage ./gost { };
 
   hydra = pkgs.callPackage ./hydra {

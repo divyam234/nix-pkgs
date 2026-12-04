@@ -13,7 +13,7 @@ Replace `rclone` with any package below.
 
 ## Packages
 
-`aria2`, `brave`, `bun`, `codeforge`, `disktree`,
+`aria2`, `brave`, `bun`, `codeforge`,
 `fluxdown`, `foliate`, `hydra`, `luciole`, `mcontrolcenter`, `nordvpn`, `opencode`, `pdfcraft`, `probe`,
 `rclone`, `restic`, `sonora`, `sublime`, `tern`, `tusk`, `hakone`, `zed-editor`, `zjstatus`.
 

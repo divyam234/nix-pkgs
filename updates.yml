@@ -55,18 +55,6 @@ packages:
       args: [--version]
       expectedOutput: '{version}'
 
-  disktree:
-    repo: tobi/disktree
-    file: pkgs/disktree/default.nix
-    tagPrefix: v
-    version:
-      source: tag
-    assets:
-      x86_64-linux:
-        name: disktree-{version}-x86_64-linux.tar.gz
-      aarch64-linux:
-        name: disktree-{version}-aarch64-linux.tar.gz
-
   foliate:
     source: github-head
     repo: johnfactotum/foliate
