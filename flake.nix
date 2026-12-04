@@ -3,6 +3,10 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    luciole = {
+      url = "github:noctalia-dev/luciole/v1.0.0";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     home-manager = {
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -14,6 +18,7 @@
       self,
       nixpkgs,
       home-manager,
+      luciole,
     }:
     let
       systems = [
@@ -26,10 +31,20 @@
     {
       overlays.default =
         final: prev:
-        import ./pkgs {
+        (import ./pkgs {
           pkgs = final;
           inherit prev;
+        })
+        // {
+          luciole = final.callPackage "${luciole}/nix/package.nix" {
+            buildRevision = luciole.shortRev or "v1.0.0";
+          };
         };
+
+      homeManagerModules.luciole = { lib, pkgs, ... }: {
+        imports = [ "${luciole}/nix/home-module.nix" ];
+        programs.luciole.package = lib.mkDefault pkgs.luciole;
+      };
 
       nixosModules.rclone = { lib, pkgs, ... }: {
         imports = [ ./modules/rclone.nix ];
@@ -51,7 +66,9 @@
             inherit system;
             overlays = [ self.overlays.default ];
           };
-          customPackages = import ./pkgs { inherit pkgs prev; };
+          customPackages = (import ./pkgs { inherit pkgs prev; }) // {
+            inherit (pkgs) luciole;
+          };
           # Both Tern variants install bin/tern.
           packageNames = builtins.filter (name: name != "hakone" && name != "tern-headless") (
             builtins.attrNames customPackages
