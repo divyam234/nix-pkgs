@@ -82,6 +82,18 @@ gpuiApp {
   ];
 
   extraWrapperArgs = [
+    # CPAL otherwise identifies its PulseAudio client as cpal-pulseaudio.
+    # Noctalia's application volumes use these audio properties, not Name/Icon
+    # from the desktop entry. Override CPAL's explicit application name.
+    "--set"
+    "PULSE_PROP_OVERRIDE_application.name"
+    "Sonora"
+    "--set"
+    "PULSE_PROP_OVERRIDE_application.icon_name"
+    "sonora"
+    "--set"
+    "PULSE_PROP_OVERRIDE_application.id"
+    "sonora"
     "--set"
     "ALSA_PLUGIN_DIR"
     "${alsaPluginDirectory}/lib/alsa-lib"
