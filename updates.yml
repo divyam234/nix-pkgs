@@ -99,21 +99,8 @@ packages:
         name: zed-linux-aarch64.tar.gz
 
 
-  pdfcraft:
-    repo: storytold/pdfcraft
-    file: pkgs/pdfcraft/default.nix
-    tagPrefix: v
-    version:
-      source: tag
-    assets:
-      x86_64-linux:
-        name: pdfcraft-{version}-linux-x86_64.tar.gz
-      aarch64-linux:
-        name: pdfcraft-{version}-linux-aarch64.tar.gz
-    test:
-      command: bin/pdfcraft-cli
-      args: [--version]
-      expectedOutput: '{version}'
+  # PdfCraft is pinned to 0.22.0 and excluded from automatic updates.
+  # Rendering regression: https://github.com/storytold/pdfcraft/issues/350
 
   probe:
     repo: crizant/probe

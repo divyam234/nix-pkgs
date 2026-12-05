@@ -21,17 +21,20 @@
 }:
 
 let
-  version = "0.23.2";
+  # Keep pinned until the rendering regression is fixed:
+  # https://github.com/storytold/pdfcraft/issues/350
+  # Intentionally excluded from updates.yml.
+  version = "0.22.0";
 
   sources = {
     x86_64-linux = {
-      asset = "pdfcraft-0.23.2-linux-x86_64.tar.gz";
-      hash = "sha256-gihdRb2cpFCsRTEyjUW7JfGmBjzpqO8+gMp2V46khX4=";
+      asset = "pdfcraft-0.22.0-linux-x86_64.tar.gz";
+      hash = "sha256-qJk/nuluh6zOz5CvQib/YKhLnheHrp/Y+kj/4Tlrw14=";
     };
 
     aarch64-linux = {
-      asset = "pdfcraft-0.23.2-linux-aarch64.tar.gz";
-      hash = "sha256-d6feDgc4kbYLR/EUrKKSdi/NmOeLTNtOsG+nQihO9fM=";
+      asset = "pdfcraft-0.22.0-linux-aarch64.tar.gz";
+      hash = "sha256-zhN3JlUBWOIsiHy49xAB47KdF0Gup0kuDw/0kFTi/gM=";
     };
   };
 
