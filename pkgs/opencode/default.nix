@@ -9,17 +9,17 @@
 }:
 
 let
-  version = "2.4.5";
+  version = "2.4.6";
 
   sources = {
     x86_64-linux = {
       asset = "opencode-linux-x64.tar.gz";
-      hash = "sha256-UaQ55VItTdBcKsjpfPPP3e/9w9QRb2RKy5AXQdlA/f8=";
+      hash = "sha256-/qAyNv6CXJ/N6+h53CJ9iAMVgGVnafs4dCzN18zpD6k=";
     };
 
     aarch64-linux = {
       asset = "opencode-linux-arm64.tar.gz";
-      hash = "sha256-2XKLAJA2JJcoccnBnVxmoYUfhJnVMsk2Zqz1pGVFSl4=";
+      hash = "sha256-gMxA1eOL3VW3BYLLZAuUovZtM2ho02g9EmUwQRnfZbE=";
     };
   };
 
