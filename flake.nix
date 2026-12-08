@@ -61,9 +61,13 @@
       packages = forAllSystems (
         system:
         let
-          prev = import nixpkgs { inherit system; };
+          config.allowUnfreePredicate = pkg: builtins.elem (nixpkgs.lib.getName pkg) [
+            "sublimetext4"
+            "sublimetext4-bin"
+          ];
+          prev = import nixpkgs { inherit system config; };
           pkgs = import nixpkgs {
-            inherit system;
+            inherit system config;
             overlays = [ self.overlays.default ];
           };
           customPackages = (import ./pkgs { inherit pkgs prev; }) // {
@@ -71,7 +75,9 @@
           };
           # Both Tern variants install bin/tern.
           packageNames = builtins.filter (
-            name: !(builtins.elem name [ "hakone" "luciole" "tern-headless" ])
+            name:
+              !(builtins.elem name [ "hakone" "luciole" "tern-headless" ])
+              && nixpkgs.lib.meta.availableOn pkgs.stdenv.hostPlatform customPackages.${name}
           ) (builtins.attrNames customPackages);
         in
         customPackages

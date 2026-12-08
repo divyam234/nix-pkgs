@@ -27,15 +27,14 @@ in
     inherit gpuiApp;
   };
 
-  sublime = pkgs.callPackage ./sublime { };
+  # The custom binary patches are x86-specific. On ARM use the upstream,
+  # unmodified Sublime Text package (normal licensing applies).
+  sublime =
+    if pkgs.stdenv.hostPlatform.isAarch64 then prev.sublime4 else pkgs.callPackage ./sublime { };
 
   opencode = pkgs.callPackage ./opencode { };
 
   pdfcraft = pkgs.callPackage ./pdfcraft { };
-
-  probe = pkgs.callPackage ./probe {
-    inherit gpuiApp;
-  };
 
   mcontrolcenter = pkgs.callPackage ./mcontrolcenter { };
 
@@ -54,10 +53,6 @@ in
   };
 
   tern-headless = pkgs.callPackage ./tern/headless.nix { };
-
-  tusk = pkgs.callPackage ./tusk {
-    inherit gpuiApp;
-  };
 
   hakone = pkgs.callPackage ./hakone { };
 

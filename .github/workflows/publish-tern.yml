@@ -81,7 +81,6 @@ jobs:
           nix build --no-link .#tern-headless
 
       - name: Build Tern desktop
-        if: runner.arch == 'X64'
         run: nix build --no-link .#tern
 
       - name: Commit package update

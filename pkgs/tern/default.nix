@@ -114,6 +114,6 @@ gpuiApp {
     description = "AI-native terminal with persistent sessions";
     homepage = "https://stencil.so";
     mainProgram = "tern";
-    platforms = [ "x86_64-linux" ];
+    platforms = builtins.attrNames (import ./release.nix).sources;
   };
 }

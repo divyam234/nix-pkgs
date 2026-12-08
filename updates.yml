@@ -102,26 +102,6 @@ packages:
   # PdfCraft is pinned to 0.22.0 and excluded from automatic updates.
   # Rendering regression: https://github.com/storytold/pdfcraft/issues/350
 
-  probe:
-    repo: crizant/probe
-    file: pkgs/probe/default.nix
-    tagPrefix: v
-    version:
-      source: tag
-    assets:
-      x86_64-linux:
-        name: probe-desktop-{version}-linux-x64.tar.gz
-
-  tusk:
-    repo: alpcanaydin/tusk
-    file: pkgs/tusk/default.nix
-    tagPrefix: v
-    version:
-      source: tag
-    assets:
-      x86_64-linux:
-        name: Tusk-{version}-ubuntu-amd64.deb
-
   ida-pro:
     repo: divyam234/nix-pkgs
     file: pkgs/ida-pro/default.nix
@@ -208,6 +188,8 @@ packages:
     assets:
       x86_64-linux:
         name: sonora-v{version}-x86_64-unknown-linux-gnu
+      aarch64-linux:
+        name: sonora-v{version}-aarch64-unknown-linux-gnu
     test:
       command: bin/sonora
       args: [--version]
