@@ -15,18 +15,18 @@
   openvpn,
 }:
 let
-  version = "6.1.1";
+  version = "6.2.0";
 
   sources = {
     x86_64-linux = {
       asset = "nordvpn-v${version}-linux-amd64.tar.gz";
-      hash = "sha256-C+FLAteGmTptmh3+2gOFfr+x0T5Fk/TJaMpjZJCCbX4=";
+      hash = "sha256-Bhd2FiXbG3aup/LZtJkZ8QnfWaHqrTSZFWq3x21cPKo=";
       dir = "nordvpn-v${version}-linux-amd64";
     };
 
     aarch64-linux = {
       asset = "nordvpn-v${version}-linux-arm64.tar.gz";
-      hash = "sha256-btxVSU1A7efxjp8tRO2VJ3PJHwpMiO9A5P22Ou7EW0Y=";
+      hash = "sha256-dl9LYzxbSx07xCVvFENbKBvuKIt4LLnA+KVCPHFiFh4=";
       dir = "nordvpn-v${version}-linux-arm64";
     };
   };
