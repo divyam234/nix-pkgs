@@ -4,7 +4,7 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     luciole = {
-      url = "github:noctalia-dev/luciole/v1.0.0";
+      url = "github:noctalia-dev/luciole/v1.1.0";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     home-manager = {
