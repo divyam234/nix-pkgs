@@ -1,13 +1,13 @@
 {
-  version = "0.9.50";
+  version = "0.9.51";
   sources = {
     x86_64-linux = {
-      asset = "Tern-0.9.50-linux-x86_64.tar.gz";
-      hash = "sha256-K+lB03uwHHoGbau2kUCdv5MAG+kjrE4qvGf76OlD6Xc=";
+      asset = "Tern-0.9.51-linux-x86_64.tar.gz";
+      hash = "sha256-cCPEsyzU0HRz3AnBZkigoYulBzdtJEcPKBGTvILfnXE=";
     };
     aarch64-linux = {
-      asset = "Tern-0.9.50-linux-arm64.tar.gz";
-      hash = "sha256-ti6uVFlpR56VZwoQaqSwYVnCoD9nRsSwAWv6d7qQI5E=";
+      asset = "Tern-0.9.51-linux-arm64.tar.gz";
+      hash = "sha256-l/BqzU6IC05DxigkyLIQ1OZM/UwdeFEp3+/qLIOmPlc=";
     };
   };
 }
