@@ -64,17 +64,17 @@
 }:
 
 let
-  version = "1.100.62";
+  version = "1.101.63";
 
   sources = {
     x86_64-linux = {
-      asset = "brave-browser_1.100.62_amd64.deb";
-      hash = "sha256-4nkzEZy96h7/5VsDF3u4OQmkFKl3YUS9LdSi6MoTcVU=";
+      asset = "brave-browser_1.101.63_amd64.deb";
+      hash = "sha256-jbM7GhDiKXbR9f1fEN5DybnI3EWi3n/NJx4g5t5lA5Y=";
     };
 
     aarch64-linux = {
-      asset = "brave-browser_1.100.62_arm64.deb";
-      hash = "sha256-yTrQZH8/veRhoPwigedMco/2Qi/O8LVN+1eA3ZEtw6Y=";
+      asset = "brave-browser_1.101.63_arm64.deb";
+      hash = "sha256-pn5eCfF91AvAJPc9joP0as/Op4i/CkoVevNAI7ywB8w=";
     };
   };
 
