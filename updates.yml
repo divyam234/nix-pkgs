@@ -1,4 +1,20 @@
 packages:
+  iets:
+    repo: numtide/iets
+    file: pkgs/iets/default.nix
+    tagPrefix: v
+    version:
+      source: tag
+    assets:
+      x86_64-linux:
+        name: iets-{version}-x86_64-linux
+      aarch64-linux:
+        name: iets-{version}-aarch64-linux
+    test:
+      command: bin/iets
+      args: [version]
+      expectedOutput: '{version}'
+
   luciole:
     source: github-release-flake
     repo: noctalia-dev/luciole

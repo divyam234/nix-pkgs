@@ -14,11 +14,21 @@ Replace `rclone` with any package below.
 ## Packages
 
 `aria2`, `brave`, `bun`, `codeforge`,
-`fluxdown`, `foliate`, `hydra`, `luciole`, `mcontrolcenter`, `nordvpn`, `opencode`, `pdfcraft`,
+`fluxdown`, `foliate`, `hydra`, `iets`, `iets-classic`, `luciole`, `mcontrolcenter`, `nordvpn`, `opencode`, `pdfcraft`,
 `rclone`, `restic`, `sonora`, `sublime`, `tern`, `hakone`, `zed-editor`, `zjstatus`.
 
 `nix build .#all` excludes Hakone and Luciole to avoid lengthy source builds in CI.
 Build them explicitly with `nix build .#hakone` or `nix build .#luciole`.
+
+`iets-classic` provides `nix`, `nix-build`, `nix-shell`, `nix-instantiate`, and
+`nix-eval-jobs` backed by iets, with fallback to nixpkgs' Nix for unsupported
+commands. It is also available as `pkgs.iets-classic` through the overlay.
+It is excluded from `all` to avoid command-name collisions.
+
+```sh
+nix build .#iets-classic
+./result/bin/nix-instantiate --eval --expr '1 + 1'
+```
 
 
 ## Rclone modules

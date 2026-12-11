@@ -19,6 +19,10 @@ in
     inherit githubReleaseBinary;
   };
 
+  iets = pkgs.callPackage ./iets { };
+
+  iets-classic = pkgs.callPackage ./iets/classic.nix { };
+
   rclone = pkgs.callPackage ./rclone { };
 
   restic = pkgs.callPackage ./restic { };

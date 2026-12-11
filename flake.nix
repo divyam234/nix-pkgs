@@ -76,7 +76,7 @@
           # Both Tern variants install bin/tern.
           packageNames = builtins.filter (
             name:
-              !(builtins.elem name [ "hakone" "luciole" "tern-headless" ])
+              !(builtins.elem name [ "hakone" "iets-classic" "luciole" "tern-headless" ])
               && nixpkgs.lib.meta.availableOn pkgs.stdenv.hostPlatform customPackages.${name}
           ) (builtins.attrNames customPackages);
         in
