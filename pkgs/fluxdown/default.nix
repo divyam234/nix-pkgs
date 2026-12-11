@@ -9,12 +9,12 @@
 }:
 
 let
-  version = "0.6.12";
+  version = "0.6.14";
 
   sources = {
     x86_64-linux = {
-      asset = "FluxDown-0.6.12-linux-x64.tar.gz";
-      hash = "sha256-e1wMD6unzdyZ84AYcg/TbahjccD57yA+3cKIQZg/+Is=";
+      asset = "FluxDown-0.6.14-linux-x64.tar.gz";
+      hash = "sha256-gD4TnqHqy7l/aGXTewcOCW0C7PAtkkWoPGMLfPPu+Js=";
     };
   };
 
