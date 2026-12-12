@@ -5,18 +5,18 @@
 }:
 
 let
-  version = "1.76.0";
+  version = "1.76.1";
 
   sources = {
     x86_64-linux = {
-      asset = "rclone-v1.76.0-linux-amd64.tar.gz";
-      hash = "sha256-VXNHQLf1Wboq1MM+F5H8DBa34B0IDgTTDxpz3AuWa2k=";
+      asset = "rclone-v1.76.1-linux-amd64.tar.gz";
+      hash = "sha256-jVCeBwDNWhziEaLnaq0IJQaXD4brReFwdoUEQh8YCxo=";
       dir = "rclone-v${version}-linux-amd64";
     };
 
     aarch64-linux = {
-      asset = "rclone-v1.76.0-linux-arm64.tar.gz";
-      hash = "sha256-5s5icvIAJZPPZwKeSYBnpSJyqXunkcjnc/p/CncHOwY=";
+      asset = "rclone-v1.76.1-linux-arm64.tar.gz";
+      hash = "sha256-vMnfOScgUUljPpB0rM4+OoQBrWTIGGIE2oV673sWAdY=";
       dir = "rclone-v${version}-linux-arm64";
     };
   };
