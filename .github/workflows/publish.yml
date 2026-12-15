@@ -1,0 +1,114 @@
+name: Validate shared publisher
+
+on:
+  workflow_dispatch:
+    inputs:
+      package:
+        description: Package name or all
+        type: string
+        default: all
+      version:
+        description: Optional stable source version (single package only)
+        type: string
+      build_only:
+        description: Build and verify without publishing, including existing versions
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-maintenance
+  cancel-in-progress: false
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      releases: ${{ steps.plan.outputs.releases }}
+      pending: ${{ steps.plan.outputs.pending }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v7
+      - name: Discover registered publishers
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_TOKEN: ${{ secrets.PAT_TOKEN }}
+          PACKAGE: ${{ inputs.package || 'all' }}
+          VERSION: ${{ inputs.version }}
+          BUILD_ONLY: ${{ inputs.build_only }}
+        run: |
+          set -euo pipefail
+          args=()
+          if [[ "$BUILD_ONLY" == true ]]; then args+=(--build-existing); fi
+          matrix=$(uv run --with pyyaml python -B scripts/publish-releases.py plan --repo "$GITHUB_REPOSITORY" --package "$PACKAGE" --version "$VERSION" "${args[@]}")
+          echo "$matrix" | jq .
+          {
+            echo "matrix=$(jq -c . <<< "$matrix")"
+            echo "releases=$(jq -c '{include: [.include[] | {package, version}] | unique}' <<< "$matrix")"
+            echo "pending=$(jq '.include | length > 0' <<< "$matrix")"
+          } >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: discover
+    if: github.ref_name == github.event.repository.default_branch && needs.discover.outputs.pending == 'true' && inputs.build_only
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.discover.outputs.matrix) }}
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ matrix.source_repo }}
+          ref: ${{ matrix.source_tag }}
+          token: ${{ matrix.private && secrets.PAT_TOKEN || github.token }}
+          path: source
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: source/go.mod
+          cache-dependency-path: source/go.sum
+      - uses: astral-sh/setup-uv@v7
+      - name: Build and archive
+        env:
+          PACKAGE: ${{ matrix.package }}
+          VERSION: ${{ matrix.version }}
+          SYSTEMS: ${{ toJSON(matrix.systems) }}
+        run: uv run --with pyyaml python -B scripts/publish-releases.py build --repo "$GITHUB_REPOSITORY" --package "$PACKAGE" --version "$VERSION" --systems "$SYSTEMS"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.artifact }}
+          path: dist/*.tar.gz
+          if-no-files-found: error
+
+  verify:
+    needs: [discover, build]
+    if: needs.discover.outputs.pending == 'true' && github.ref_name == github.event.repository.default_branch
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.discover.outputs.releases) }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: ${{ matrix.package }}-*
+          merge-multiple: true
+          path: dist
+      - name: Verify archives
+        env:
+          PACKAGE: ${{ matrix.package }}
+          VERSION: ${{ matrix.version }}
+        run: uv run --with pyyaml python -B scripts/publish-releases.py verify --repo "$GITHUB_REPOSITORY" --package "$PACKAGE" --version "$VERSION"

@@ -15,7 +15,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: prune-releases
+  group: release-maintenance
   cancel-in-progress: false
 
 jobs:

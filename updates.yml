@@ -207,6 +207,28 @@ packages:
     repo: divyam234/nix-pkgs
     file: pkgs/rclone/source.json
     tagPrefix: rclone-v
+    publish:
+      source:
+        type: github
+        repo: divyam234/rclone-private
+        tagPrefix: v
+        private: true
+      build:
+        type: command
+        strategy: cross
+        dependencies: [fuse3, libfuse-dev, pkg-config]
+        setup:
+          - [sudo, modprobe, fuse]
+          - [sudo, chmod, '666', /dev/fuse]
+        commands:
+          - [go, run, bin/cross-compile.go, -compile-only, -include, '^linux/{arch}$', 'v{version}']
+      archive:
+        required: [rclone, rclone.1, README.txt, README.html]
+        copy:
+          - {from: 'build/rclone-v{version}-linux-{arch}', to: '.'}
+          - {from: MANUAL.txt, to: README.txt}
+          - {from: MANUAL.html, to: README.html}
+          - {from: rclone.1, to: rclone.1}
     release:
       source: list
       includePrereleases: true
@@ -215,9 +237,9 @@ packages:
       source: tag
     assets:
       x86_64-linux:
-        pattern: '^rclone-v[0-9]+\.[0-9]+\.[0-9]+-linux-amd64\.tar\.gz$'
+        name: rclone-v{version}-linux-amd64.tar.gz
       aarch64-linux:
-        pattern: '^rclone-v[0-9]+\.[0-9]+\.[0-9]+-linux-arm64\.tar\.gz$'
+        name: rclone-v{version}-linux-arm64.tar.gz
     test:
       command: bin/rclone
       args: [version]
@@ -232,6 +254,30 @@ packages:
     repo: divyam234/nix-pkgs
     file: pkgs/nordvpn/source.json
     tagPrefix: nordvpn-v
+    publish:
+      source:
+        type: github
+        repo: NordSecurity/nordvpn-linux
+      build:
+        type: go
+        strategy: native
+        env:
+          CGO_ENABLED: "1"
+        replacements:
+          - file: internal/constants.go
+            old: 'AppDataPathStatic = PrefixStaticPath("/usr/lib/nordvpn")'
+            new: 'AppDataPathStatic = func() string { executable, err := os.Executable(); if err != nil { return "." }; return filepath.Dir(executable) }()'
+        ldflags: ['-X main.Environment=prod', '-X main.Version={version}']
+        targets:
+          - {source: ./cmd/cli, output: bin/nordvpn}
+          - {source: ./cmd/daemon, output: bin/nordvpnd}
+          - {source: ./cmd/norduser, output: bin/norduserd}
+      archive:
+        required: [bin/nordvpn, bin/nordvpnd, bin/norduserd, share/icons/hicolor/scalable/apps/nordvpn.svg]
+        copy:
+          - {from: assets/icon.svg, to: share/icons/hicolor/scalable/apps/nordvpn.svg}
+        glob:
+          - {from: 'assets/tray-*.svg', to: share/icons/hicolor/scalable/apps, prefix: nordvpn-}
     release:
       source: list
       includePrereleases: true

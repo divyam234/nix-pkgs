@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: update-packages
+  group: release-maintenance
   cancel-in-progress: false
 
 jobs:
