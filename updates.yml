@@ -120,7 +120,6 @@ packages:
         url: https://hexrays.su/
       build:
         type: installer
-        strategy: native
         dependencies: [aria2]
         installers:
           x86_64-linux: x64linux
@@ -234,7 +233,6 @@ packages:
         private: true
       build:
         type: command
-        strategy: cross
         dependencies: [fuse3, libfuse-dev, pkg-config]
         setup:
           - [sudo, modprobe, fuse]
@@ -283,7 +281,12 @@ packages:
         repo: NordSecurity/nordvpn-linux
       build:
         type: go
-        strategy: native
+        dependencies: [gcc-aarch64-linux-gnu, libc6-dev-arm64-cross]
+        platforms:
+          x86_64-linux:
+            CC: gcc
+          aarch64-linux:
+            CC: aarch64-linux-gnu-gcc
         env:
           CGO_ENABLED: "1"
         replacements:
@@ -332,7 +335,6 @@ packages:
           aarch64-linux: arm64
       build:
         type: import
-        strategy: cross
       archive:
         root: tern
         required: [tern]

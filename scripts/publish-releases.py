@@ -4,9 +4,11 @@
 import argparse
 import hashlib
 import html
+import io
 import json
 import os
 from pathlib import Path
+import platform
 import re
 import shutil
 import subprocess
@@ -20,8 +22,8 @@ import urllib.request
 import yaml
 
 PLATFORMS = {
-    "x86_64-linux": ("amd64", "ubuntu-latest"),
-    "aarch64-linux": ("arm64", "ubuntu-24.04-arm"),
+    "x86_64-linux": "amd64",
+    "aarch64-linux": "arm64",
 }
 ROOT = Path(__file__).resolve().parent.parent
 HEXRAYS_USER_AGENT = (
@@ -77,8 +79,6 @@ def publishers(packages, selected, repo):
             raise ValueError(f"{name}: unsupported source")
         if build.get("type") not in {"go", "command", "import", "installer"}:
             raise ValueError(f"{name}: unsupported build type")
-        if build.get("strategy") not in {"native", "cross"}:
-            raise ValueError(f"{name}: unsupported build strategy")
         if not cfg["assets"] or not set(cfg["assets"]) <= PLATFORMS.keys():
             raise ValueError(f"{name}: unsupported platforms")
         if source_type == "github":
@@ -402,36 +402,26 @@ def discover(
                     f"{release}: existing draft requires manual inspection"
                 )
         asset_names(cfg, version)
-        strategy = cfg["publish"]["build"]["strategy"]
-        groups = (
-            [list(cfg["assets"])]
-            if strategy == "cross"
-            else [[s] for s in cfg["assets"]]
-        )
-        for systems in groups:
-            job = {
-                "package": name,
-                "source_type": resolved["type"],
-                "build_type": cfg["publish"]["build"]["type"],
-                "source_repo": resolved.get("repo", ""),
-                "source_tag": tag,
-                "version": version,
-                "release_tag": release,
-                "systems": systems,
-                "runner": "ubuntu-latest"
-                if strategy == "cross"
-                else PLATFORMS[systems[0]][1],
-                "artifact": name + "-" + PLATFORMS[systems[0]][0],
-                "private": resolved.get("private", False),
-                "force": bool(force and not build_existing),
-            }
-            if resolved["type"] == "hexrays":
-                job.update(
-                    magnet=resolved.get("magnet", ""),
-                    torrent=resolved.get("torrent", ""),
-                    date=resolved.get("date", ""),
-                )
-            jobs.append(job)
+        job = {
+            "package": name,
+            "source_type": resolved["type"],
+            "build_type": cfg["publish"]["build"]["type"],
+            "source_repo": resolved.get("repo", ""),
+            "source_tag": tag,
+            "version": version,
+            "release_tag": release,
+            "systems": list(cfg["assets"]),
+            "artifact": name + "-assets",
+            "private": resolved.get("private", False),
+            "force": bool(force and not build_existing),
+        }
+        if resolved["type"] == "hexrays":
+            job.update(
+                magnet=resolved.get("magnet", ""),
+                torrent=resolved.get("torrent", ""),
+                date=resolved.get("date", ""),
+            )
+        jobs.append(job)
     return jobs
 
 
@@ -491,6 +481,44 @@ def build_stencil(cfg, output, version, systems):
         f"Source: {info['base']}\n\n{release.get('notes', '')}\n"
     )
     (output / "release-notes.md").write_text(notes)
+
+
+def extract_hexrays_installer(installer_path, content, env):
+    header = installer_path.read_bytes()[:4]
+    if header[:2] in (b"#!", b"# "):
+        run(
+            "sh",
+            str(installer_path),
+            "--noexec",
+            "--target",
+            str(content),
+            env=env,
+        )
+        return
+    if header[:4] == b"\x7fELF":
+        machine = int.from_bytes(installer_path.read_bytes()[18:20], "little")
+        host_machine = {"x86_64": 62, "aarch64": 183}.get(platform.machine())
+        if machine == host_machine:
+            installer_path.chmod(0o755)
+            run(
+                str(installer_path),
+                "--mode",
+                "unattended",
+                "--unattendedmodeui",
+                "none",
+                "--prefix",
+                str(content),
+                env=env,
+            )
+            return
+    data = installer_path.read_bytes()
+    offset = data.find(b"\x1f\x8b\x08")
+    if offset < 0:
+        raise ValueError(
+            f"No gzip payload found in {installer_path.name} for cross-architecture extraction"
+        )
+    with tarfile.open(fileobj=io.BytesIO(data[offset:]), mode="r:gz") as archive:
+        archive.extractall(path=content)
 
 
 def build_hexrays(
@@ -570,26 +598,16 @@ def build_hexrays(
             )
         installer_path = installers[0].resolve()
         keygen_path = keygens[0].resolve()
-        installer_path.chmod(0o755)
         archive_cfg = cfg["publish"].get("archive", {})
         values = {
             "version": version,
             "system": system,
-            "arch": PLATFORMS[system][0],
+            "arch": PLATFORMS[system],
         }
         root_name = expand(archive_cfg.get("root", "ida-pro-{version}"), values)
         content = temp / "content" / root_name
         content.mkdir(parents=True)
-        run(
-            str(installer_path),
-            "--mode",
-            "unattended",
-            "--unattendedmodeui",
-            "none",
-            "--prefix",
-            str(content),
-            env=env,
-        )
+        extract_hexrays_installer(installer_path, content, env)
         run("node", str(keygen_path), cwd=content, env=env)
         for required in archive_cfg.get("required", []):
             if not (content / expand(required, values)).is_file():
@@ -647,7 +665,7 @@ def build(cfg, source, output, version, systems, *, magnet="", torrent="", date=
             raise ValueError(f"Expected exactly one replacement in {patch['file']}")
         path.write_text(content.replace(patch["old"], patch["new"]))
     for system in systems:
-        arch = PLATFORMS[system][0]
+        arch = PLATFORMS[system]
         values = dict(
             version=version, arch=arch, system=system, source=str(source.resolve())
         )
@@ -663,6 +681,12 @@ def build(cfg, source, output, version, systems, *, magnet="", torrent="", date=
             env = base_env.copy()
             env.update(
                 {k: expand(str(v), values) for k, v in spec.get("env", {}).items()}
+            )
+            env.update(
+                {
+                    k: expand(v, values)
+                    for k, v in spec.get("platforms", {}).get(system, {}).items()
+                }
             )
             if spec["type"] == "go":
                 env.update(GOOS="linux", GOARCH=arch)
@@ -728,7 +752,7 @@ def verify(cfg, directory, version):
         values = dict(
             version=version,
             system=system,
-            arch=PLATFORMS[system][0],
+            arch=PLATFORMS[system],
         )
         root = (
             expand(archive_cfg["root"], values)

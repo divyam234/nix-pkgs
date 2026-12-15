@@ -2,11 +2,7 @@ name: Publish packages
 
 on:
   schedule:
-    # Each package keeps its previous schedule; the cron selects the package.
-    - cron: "15 5 * * *" # rclone
-    - cron: "45 5 * * *" # nordvpn
-    - cron: "0 6 * * 1" # ida-pro
-    - cron: "15 6 * * *" # tern
+    - cron: "15 5 * * *"
   workflow_dispatch:
     inputs:
       package:
@@ -58,21 +54,9 @@ jobs:
           MAGNET_INPUT: ${{ inputs.magnet }}
           BUILD_ONLY: ${{ inputs.build_only == true }}
           FORCE_INPUT: ${{ inputs.force == true }}
-          EVENT_NAME: ${{ github.event_name }}
-          SCHEDULE: ${{ github.event.schedule }}
         run: |
           set -euo pipefail
-          package="$PACKAGE_INPUT"
-          if [[ "$EVENT_NAME" == "schedule" ]]; then
-            case "$SCHEDULE" in
-              "15 5 * * *") package=rclone ;;
-              "45 5 * * *") package=nordvpn ;;
-              "0 6 * * 1") package=ida-pro ;;
-              "15 6 * * *") package=tern ;;
-              *) echo "Unknown schedule: $SCHEDULE" >&2; exit 1 ;;
-            esac
-          fi
-          args=(--repo "$GITHUB_REPOSITORY" --package "$package" --version "$VERSION_INPUT")
+          args=(--repo "$GITHUB_REPOSITORY" --package "$PACKAGE_INPUT" --version "$VERSION_INPUT")
           if [[ "$BUILD_ONLY" == "true" ]]; then args+=(--build-existing); fi
           if [[ "$FORCE_INPUT" == "true" ]]; then args+=(--force); fi
           if [[ -n "$MAGNET_INPUT" ]]; then args+=(--magnet "$MAGNET_INPUT"); fi
@@ -90,7 +74,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.discover.outputs.matrix) }}
-    runs-on: ${{ matrix.runner }}
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
         with:

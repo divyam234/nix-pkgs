@@ -24,6 +24,45 @@ class PublisherTests(unittest.TestCase):
         packages = publish.manifest()
         publishers = publish.publishers(packages, "all", "divyam234/nix-pkgs")
         self.assertEqual(set(publishers), {"rclone", "nordvpn", "ida-pro", "tern"})
+        for name in ("ida-pro", "tern"):
+            self.assertIn(
+                name, publish.publishers(packages, name, "divyam234/nix-pkgs")
+            )
+
+    def test_one_job_per_package(self):
+        packages = publish.publishers(publish.manifest(), "all", "divyam234/nix-pkgs")
+
+        def resolve(cfg, requested, magnet):
+            source_type = cfg["publish"]["source"]["type"]
+            version = "9.5" if source_type == "hexrays" else "99.0.0"
+            result = {
+                "type": source_type,
+                "tag": version,
+                "version": version,
+                "release": cfg["tagPrefix"] + version,
+            }
+            if source_type == "github":
+                result["repo"] = cfg["publish"]["source"]["repo"]
+            if source_type == "hexrays":
+                result.update(
+                    magnet="",
+                    torrent="https://example.invalid/ida.torrent",
+                    date="2026-01-02",
+                )
+            return result
+
+        with (
+            patch.object(publish, "api", return_value=[[]]),
+            patch.object(publish, "resolve_source", side_effect=resolve),
+        ):
+            jobs = publish.discover(packages, "divyam234/nix-pkgs", "")
+        self.assertEqual(len(jobs), len(packages))
+        self.assertEqual({job["package"] for job in jobs}, set(packages))
+        for job in jobs:
+            self.assertEqual(set(job["systems"]), {"x86_64-linux", "aarch64-linux"})
+            self.assertNotIn("runner", job)
+        ida = next(job for job in jobs if job["package"] == "ida-pro")
+        self.assertEqual(ida["torrent"], "https://example.invalid/ida.torrent")
 
     def test_version_for(self):
         cfg = {"tagPrefix": "pkg-v", "publish": {"source": {"tagPrefix": "v"}}}
