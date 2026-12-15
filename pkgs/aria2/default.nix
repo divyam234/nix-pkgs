@@ -1,24 +1,25 @@
 {
   lib,
   stdenvNoCC,
-  fetchurl,
+  githubReleaseSource,
 }:
 
 let
-  inherit (builtins.fromJSON (builtins.readFile ./source.json)) version sources releaseTag;
-
-  source =
-    sources.${stdenvNoCC.hostPlatform.system}
-      or (throw "aria2 is not packaged for ${stdenvNoCC.hostPlatform.system}");
+  inherit
+    (githubReleaseSource {
+      release = ./source.json;
+      repo = "antman666/Aria2-Pro-Core";
+    })
+    version
+    sources
+    src
+    ;
 in
 stdenvNoCC.mkDerivation {
   pname = "aria2";
   inherit version;
 
-  src = fetchurl {
-    url = "https://github.com/antman666/Aria2-Pro-Core/releases/download/${releaseTag}/${source.asset}";
-    inherit (source) hash;
-  };
+  inherit src;
 
   sourceRoot = ".";
 

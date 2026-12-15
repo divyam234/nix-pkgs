@@ -1,24 +1,25 @@
 {
   lib,
   stdenvNoCC,
-  fetchurl,
+  githubReleaseSource,
 }:
 
 let
-  inherit (builtins.fromJSON (builtins.readFile ./source.json)) version sources;
-
-  source =
-    sources.${stdenvNoCC.hostPlatform.system}
-      or (throw "iets is not packaged for ${stdenvNoCC.hostPlatform.system}");
+  inherit
+    (githubReleaseSource {
+      release = ./source.json;
+      repo = "numtide/iets";
+    })
+    version
+    sources
+    src
+    ;
 in
 stdenvNoCC.mkDerivation {
   pname = "iets";
   inherit version;
 
-  src = fetchurl {
-    url = "https://github.com/numtide/iets/releases/download/v${version}/${source.asset}";
-    inherit (source) hash;
-  };
+  inherit src;
 
   dontUnpack = true;
   dontConfigure = true;

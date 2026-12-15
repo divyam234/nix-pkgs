@@ -95,9 +95,7 @@
             inherit system config;
             overlays = [ self.overlays.default ];
           };
-          customPackages = (import ./pkgs { inherit pkgs prev; }) // {
-            inherit (pkgs) luciole umbriel;
-          };
+          customPackages = self.overlays.default pkgs prev;
           # Both Tern variants install bin/tern.
           packageNames = builtins.filter (
             name:

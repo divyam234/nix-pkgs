@@ -1,7 +1,6 @@
 {
   lib,
-  stdenvNoCC,
-  fetchurl,
+  githubReleaseSource,
   gpuiApp,
   gtk3,
   libayatana-appindicator,
@@ -9,20 +8,21 @@
 }:
 
 let
-  inherit (builtins.fromJSON (builtins.readFile ./source.json)) version sources;
-
-  source =
-    sources.${stdenvNoCC.hostPlatform.system}
-      or (throw "fluxdown is not packaged for ${stdenvNoCC.hostPlatform.system}");
+  inherit
+    (githubReleaseSource {
+      release = ./source.json;
+      repo = "zerx-lab/FluxDown";
+    })
+    version
+    sources
+    src
+    ;
 in
 gpuiApp {
   pname = "fluxdown";
   inherit version;
 
-  src = fetchurl {
-    url = "https://github.com/zerx-lab/FluxDown/releases/download/v${version}/${source.asset}";
-    inherit (source) hash;
-  };
+  inherit src;
 
   sourceRoot = "FluxDown-${version}-linux-x64";
   dontConfigure = true;

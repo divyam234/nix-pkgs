@@ -1,16 +1,13 @@
 {
-  lib,
   stdenv,
-  fetchurl,
+  githubReleaseSource,
 }:
 
 {
   pname,
-  version,
-  owner,
+  release,
   repo,
-  sources,
-  downloadTag ? "v${version}",
+  tagPrefix ? "v",
   binaryName ? pname,
   installName ? binaryName,
   nativeBuildInputs ? [ ],
@@ -22,17 +19,12 @@
 }:
 
 let
-  source =
-    sources.${stdenv.hostPlatform.system}
-      or (throw "${pname} is not packaged for ${stdenv.hostPlatform.system}");
+  inherit (githubReleaseSource { inherit release repo tagPrefix; }) version sources src;
 in
 stdenv.mkDerivation {
   inherit pname version sourceRoot;
 
-  src = fetchurl {
-    url = "https://github.com/${owner}/${repo}/releases/download/${downloadTag}/${source.asset}";
-    inherit (source) hash;
-  };
+  inherit src;
 
   dontConfigure = true;
   dontBuild = true;

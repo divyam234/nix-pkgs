@@ -1,24 +1,27 @@
 {
   lib,
   stdenv,
-  fetchurl,
+  githubReleaseSource,
 }:
 
 let
-  inherit (builtins.fromJSON (builtins.readFile ./source.json)) version sources;
-
-  source =
-    sources.${stdenv.hostPlatform.system}
-      or (throw "rclone is not packaged for ${stdenv.hostPlatform.system}");
+  inherit
+    (githubReleaseSource {
+      release = ./source.json;
+      repo = "divyam234/nix-pkgs";
+      tagPrefix = "rclone-v";
+    })
+    version
+    sources
+    source
+    src
+    ;
 in
 stdenv.mkDerivation {
   pname = "rclone";
   inherit version;
 
-  src = fetchurl {
-    url = "https://github.com/divyam234/nix-pkgs/releases/download/rclone-v${version}/${source.asset}";
-    inherit (source) hash;
-  };
+  inherit src;
 
   sourceRoot = (lib.removeSuffix ".tar.gz" source.asset);
 

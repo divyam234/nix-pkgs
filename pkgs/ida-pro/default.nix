@@ -2,7 +2,7 @@
   pkgs,
   lib,
   stdenv,
-  fetchurl,
+  githubReleaseSource,
   autoPatchelfHook,
   makeWrapper,
   copyDesktopItems,
@@ -35,11 +35,15 @@
 }:
 
 let
-  inherit (builtins.fromJSON (builtins.readFile ./source.json)) version sources;
-
-  source =
-    sources.${stdenv.hostPlatform.system}
-      or (throw "ida-pro is not packaged for ${stdenv.hostPlatform.system}");
+  inherit
+    (githubReleaseSource {
+      release = ./source.json;
+      repo = "divyam234/nix-pkgs";
+      tagPrefix = "ida-pro-";
+    })
+    version
+    src
+    ;
 
   pythonForIDA = python314.withPackages (ps: with ps; [ rpyc ]);
 
@@ -77,10 +81,7 @@ stdenv.mkDerivation {
   pname = "ida-pro";
   inherit version;
 
-  src = fetchurl {
-    url = "https://github.com/divyam234/nix-pkgs/releases/download/ida-pro-${version}/${source.asset}";
-    hash = source.hash;
-  };
+  inherit src;
 
   sourceRoot = "ida-pro-${version}";
 

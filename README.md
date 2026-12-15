@@ -52,6 +52,19 @@ Individual modules remain available. If using Home Manager with
 `home-manager.useGlobalPkgs = true` on NixOS, configure the overlay at the
 NixOS level and import the individual Home Manager modules instead.
 For Umbriel NixOS session and portal integration, use `nixosModules.umbriel`.
+## Add a package
+
+Create `pkgs/<name>/default.nix`; the overlay and flake packages discover it
+by directory name. Add `source.json` for pinned release data and an entry in
+`updates.yml` only if automatic updates are desired.
+
+Package definitions can request `githubReleaseSource`, `githubReleaseBinary`,
+or `gpuiApp` as function arguments. The package registry supplies these helpers.
+Use `githubReleaseSource` for shared source fetching with custom build steps,
+`githubReleaseBinary` for simple executable archives, and `gpuiApp` for shared
+GPUI runtime libraries. Keep alternate package names and platform-specific
+exceptions explicit in `pkgs/default.nix`.
+
 ## Update
 
 Package versions, asset names, and hashes are stored in `pkgs/<name>/source.json`.

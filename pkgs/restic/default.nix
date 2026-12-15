@@ -1,7 +1,7 @@
 {
   lib,
   stdenv,
-  fetchurl,
+  githubReleaseSource,
   bzip2,
   makeBinaryWrapper,
   installShellFiles,
@@ -10,20 +10,21 @@
 }:
 
 let
-  inherit (builtins.fromJSON (builtins.readFile ./source.json)) version sources;
-
-  source =
-    sources.${stdenv.hostPlatform.system}
-      or (throw "restic is not packaged for ${stdenv.hostPlatform.system}");
+  inherit
+    (githubReleaseSource {
+      release = ./source.json;
+      repo = "restic/restic";
+    })
+    version
+    sources
+    src
+    ;
 in
 stdenv.mkDerivation {
   pname = "restic";
   inherit version;
 
-  src = fetchurl {
-    url = "https://github.com/restic/restic/releases/download/v${version}/${source.asset}";
-    inherit (source) hash;
-  };
+  inherit src;
 
   nativeBuildInputs = [
     bzip2

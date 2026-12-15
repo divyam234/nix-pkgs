@@ -1,7 +1,6 @@
 {
   lib,
-  stdenvNoCC,
-  fetchurl,
+  githubReleaseSource,
   gpuiApp,
   gst_all_1,
   alsa-lib,
@@ -20,11 +19,15 @@
 }:
 
 let
-  inherit (builtins.fromJSON (builtins.readFile ./source.json)) version sources;
-
-  source =
-    sources.${stdenvNoCC.hostPlatform.system}
-      or (throw "sonora is not packaged for ${stdenvNoCC.hostPlatform.system}");
+  inherit
+    (githubReleaseSource {
+      release = ./source.json;
+      repo = "sonorahq/sonora";
+    })
+    version
+    sources
+    src
+    ;
 
   # WebKit plays a page's media through GStreamer and aborts its web process
   # when no audio sink element exists. The webkitgtk closure carries only
@@ -50,10 +53,7 @@ gpuiApp {
   pname = "sonora";
   inherit version;
 
-  src = fetchurl {
-    url = "https://github.com/sonorahq/sonora/releases/download/v${version}/${source.asset}";
-    inherit (source) hash;
-  };
+  inherit src;
 
   dontUnpack = true;
   dontConfigure = true;

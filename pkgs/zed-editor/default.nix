@@ -1,28 +1,28 @@
 {
   lib,
-  stdenvNoCC,
-  fetchurl,
+  githubReleaseSource,
   gpuiApp,
   nodejs,
   alsa-lib,
 }:
 
 let
-  inherit (builtins.fromJSON (builtins.readFile ./source.json)) version sources;
-
-  source =
-    sources.${stdenvNoCC.hostPlatform.system}
-      or (throw "zed-editor is not packaged for ${stdenvNoCC.hostPlatform.system}");
+  inherit
+    (githubReleaseSource {
+      release = ./source.json;
+      repo = "zed-industries/zed";
+    })
+    version
+    sources
+    src
+    ;
 
 in
 gpuiApp {
   pname = "zed-editor";
   inherit version;
 
-  src = fetchurl {
-    url = "https://github.com/zed-industries/zed/releases/download/v${version}/${source.asset}";
-    inherit (source) hash;
-  };
+  inherit src;
 
   sourceRoot = "zed.app";
 

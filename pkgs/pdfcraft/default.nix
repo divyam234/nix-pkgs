@@ -2,7 +2,7 @@
   lib,
   stdenv,
   stdenvNoCC,
-  fetchurl,
+  githubReleaseSource,
   autoPatchelfHook,
   makeBinaryWrapper,
   dbus,
@@ -24,11 +24,16 @@ let
   # Keep pinned until the rendering regression is fixed:
   # https://github.com/storytold/pdfcraft/issues/350
   # Intentionally excluded from updates.yml.
-  inherit (builtins.fromJSON (builtins.readFile ./source.json)) version sources;
-
-  source =
-    sources.${stdenvNoCC.hostPlatform.system}
-      or (throw "pdfcraft is not packaged for ${stdenvNoCC.hostPlatform.system}");
+  inherit
+    (githubReleaseSource {
+      release = ./source.json;
+      repo = "storytold/pdfcraft";
+    })
+    version
+    sources
+    source
+    src
+    ;
   runtimeLibs = [
     dbus
     fontconfig
@@ -48,10 +53,7 @@ stdenvNoCC.mkDerivation {
   pname = "pdfcraft";
   inherit version;
 
-  src = fetchurl {
-    url = "https://github.com/storytold/pdfcraft/releases/download/v${version}/${source.asset}";
-    inherit (source) hash;
-  };
+  inherit src;
 
   sourceRoot = lib.removeSuffix ".tar.gz" source.asset;
   dontConfigure = true;

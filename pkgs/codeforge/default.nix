@@ -1,17 +1,9 @@
-{
-  githubReleaseBinary,
-}:
+{ githubReleaseBinary }:
 
-let
-  inherit (builtins.fromJSON (builtins.readFile ./source.json)) version sources;
-in
 githubReleaseBinary {
-  inherit version sources;
   pname = "codeforge";
-  owner = "divyam234";
-  repo = "codeforge";
-
-  binaryName = "codeforge";
+  repo = "divyam234/codeforge";
+  release = ./source.json;
 
   meta = {
     description = "Model-neutral coding workspace runtime with MCP, OpenAPI, Git, file, plan, and process tools";

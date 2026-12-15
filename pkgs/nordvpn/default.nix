@@ -1,7 +1,7 @@
 {
   lib,
   stdenv,
-  fetchurl,
+  githubReleaseSource,
   autoPatchelfHook,
   makeWrapper,
   copyDesktopItems,
@@ -15,20 +15,22 @@
   openvpn,
 }:
 let
-  inherit (builtins.fromJSON (builtins.readFile ./source.json)) version sources;
-
-  source =
-    sources.${stdenv.hostPlatform.system}
-      or (throw "nordvpn is not packaged for ${stdenv.hostPlatform.system}");
+  inherit
+    (githubReleaseSource {
+      release = ./source.json;
+      repo = "divyam234/nix-pkgs";
+      tagPrefix = "nordvpn-v";
+    })
+    version
+    source
+    src
+    ;
 in
 stdenv.mkDerivation {
   pname = "nordvpn";
   inherit version;
 
-  src = fetchurl {
-    url = "https://github.com/divyam234/nix-pkgs/releases/download/nordvpn-v${version}/${source.asset}";
-    inherit (source) hash;
-  };
+  inherit src;
 
   sourceRoot = (lib.removeSuffix ".tar.gz" source.asset);
 

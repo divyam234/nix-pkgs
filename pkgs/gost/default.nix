@@ -1,24 +1,25 @@
 {
   lib,
   stdenv,
-  fetchurl,
+  githubReleaseSource,
 }:
 
 let
-  inherit (builtins.fromJSON (builtins.readFile ./source.json)) version sources;
-
-  source =
-    sources.${stdenv.hostPlatform.system}
-      or (throw "gost is not packaged for ${stdenv.hostPlatform.system}");
+  inherit
+    (githubReleaseSource {
+      release = ./source.json;
+      repo = "go-gost/gost";
+    })
+    version
+    sources
+    src
+    ;
 in
 stdenv.mkDerivation {
   pname = "gost";
   inherit version;
 
-  src = fetchurl {
-    url = "https://github.com/go-gost/gost/releases/download/v${version}/${source.asset}";
-    inherit (source) hash;
-  };
+  inherit src;
 
   sourceRoot = ".";
 

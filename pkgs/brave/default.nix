@@ -1,7 +1,7 @@
 {
   lib,
   stdenv,
-  fetchurl,
+  githubReleaseSource,
   buildPackages,
   alsa-lib,
   at-spi2-atk,
@@ -64,9 +64,15 @@
 }:
 
 let
-  inherit (builtins.fromJSON (builtins.readFile ./source.json)) version sources;
-
-  sys = stdenv.hostPlatform.system;
+  inherit
+    (githubReleaseSource {
+      release = ./source.json;
+      repo = "brave/brave-browser";
+    })
+    version
+    sources
+    src
+    ;
 
   deps = [
     alsa-lib
@@ -130,7 +136,8 @@ let
 
   disableFeatures = [
     "OutdatedBuildDetector"
-  ] ++ lib.optional enableVideoAcceleration "UseChromeOSDirectVideoDecoder";
+  ]
+  ++ lib.optional enableVideoAcceleration "UseChromeOSDirectVideoDecoder";
 in
 stdenv.mkDerivation {
   pname = "brave";
@@ -139,10 +146,7 @@ stdenv.mkDerivation {
   __structuredAttrs = true;
   strictDeps = true;
 
-  src = fetchurl {
-    url = "https://github.com/brave/brave-browser/releases/download/v${version}/${sources.${sys}.asset}";
-    hash = sources.${sys}.hash;
-  };
+  inherit src;
 
   dontConfigure = true;
   dontBuild = true;
@@ -207,7 +211,12 @@ stdenv.mkDerivation {
     gappsWrapperArgs+=(
       --prefix LD_LIBRARY_PATH : ${rpath}
       --prefix PATH : ${binpath}
-      --suffix PATH : ${lib.makeBinPath [ xdg-utils coreutils ]}
+      --suffix PATH : ${
+        lib.makeBinPath [
+          xdg-utils
+          coreutils
+        ]
+      }
       --set CHROME_WRAPPER brave
       ${lib.optionalString (enableFeatures != [ ]) ''
         --add-flags "--enable-features=${lib.concatStringsSep "," enableFeatures}\''${NIXOS_OZONE_WL:+\''${WAYLAND_DISPLAY:+,WaylandWindowDecorations --enable-wayland-ime=true}}"
@@ -227,7 +236,9 @@ stdenv.mkDerivation {
   meta = {
     homepage = "https://brave.com/";
     description = "Privacy-oriented browser for Desktop and Laptop computers";
-    changelog = "https://github.com/brave/brave-browser/blob/master/CHANGELOG_DESKTOP.md#${lib.replaceStrings [ "." ] [ "" ] version}";
+    changelog = "https://github.com/brave/brave-browser/blob/master/CHANGELOG_DESKTOP.md#${
+      lib.replaceStrings [ "." ] [ "" ] version
+    }";
     sourceProvenance = [ lib.sourceTypes.binaryNativeCode ];
     license = lib.licenses.mpl20;
     platforms = builtins.attrNames sources;
