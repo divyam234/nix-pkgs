@@ -20,18 +20,7 @@
 }:
 
 let
-  version = "0.53.0";
-
-  sources = {
-    aarch64-linux = {
-      asset = "sonora-v${version}-aarch64-unknown-linux-gnu";
-      hash = "sha256-Wtits4/WtBCxrBAOu5CfazufVc+p5fGQdyO+S/NYPIE=";
-    };
-    x86_64-linux = {
-      asset = "sonora-v${version}-x86_64-unknown-linux-gnu";
-      hash = "sha256-Rn9ckmAqs9j2aogjdDKA5yVdV5x60RQt4FXFtZ0Yqbc=";
-    };
-  };
+  inherit (builtins.fromJSON (builtins.readFile ./source.json)) version sources;
 
   source =
     sources.${stdenvNoCC.hostPlatform.system}

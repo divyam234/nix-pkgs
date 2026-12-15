@@ -10,19 +10,7 @@
 }:
 
 let
-  version = "0.20.0";
-
-  sources = {
-    x86_64-linux = {
-      asset = "restic_0.20.0_linux_amd64.bz2";
-      hash = "sha256-DM2fp4hQdKJGA7BR4Bv5vYteRdaheR6dmIfp6TchB/c=";
-    };
-
-    aarch64-linux = {
-      asset = "restic_0.20.0_linux_arm64.bz2";
-      hash = "sha256-EYja3tI5vMtZUqAdKtM+d6DT3DT52fwef92mGNRJOO8=";
-    };
-  };
+  inherit (builtins.fromJSON (builtins.readFile ./source.json)) version sources;
 
   source =
     sources.${stdenv.hostPlatform.system}

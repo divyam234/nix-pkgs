@@ -24,19 +24,7 @@ let
   # Keep pinned until the rendering regression is fixed:
   # https://github.com/storytold/pdfcraft/issues/350
   # Intentionally excluded from updates.yml.
-  version = "0.22.0";
-
-  sources = {
-    x86_64-linux = {
-      asset = "pdfcraft-0.22.0-linux-x86_64.tar.gz";
-      hash = "sha256-qJk/nuluh6zOz5CvQib/YKhLnheHrp/Y+kj/4Tlrw14=";
-    };
-
-    aarch64-linux = {
-      asset = "pdfcraft-0.22.0-linux-aarch64.tar.gz";
-      hash = "sha256-zhN3JlUBWOIsiHy49xAB47KdF0Gup0kuDw/0kFTi/gM=";
-    };
-  };
+  inherit (builtins.fromJSON (builtins.readFile ./source.json)) version sources;
 
   source =
     sources.${stdenvNoCC.hostPlatform.system}

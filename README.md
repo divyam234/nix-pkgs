@@ -54,6 +54,18 @@ NixOS level and import the individual Home Manager modules instead.
 For Umbriel NixOS session and portal integration, use `nixosModules.umbriel`.
 ## Update
 
+Package versions, asset names, and hashes are stored in `pkgs/<name>/source.json`.
+Build instructions stay in `default.nix`. GitHub HEAD packages store their revision
+and source hash instead of per-platform assets. `updates.yml` selects which
+packages are updated automatically; manually pinned packages remain excluded.
+Sublime retains its separate release metadata and updater.
+
+Run the release metadata regression tests with:
+
+```sh
+uv run --with pyyaml --with semver==3.0.4 python -m unittest discover -s scripts/tests -v
+```
+
 Luciole and Umbriel use their upstream Nix packages and Home Manager modules,
 exposed through the overlay and `homeManagerModules`.
 The scheduled package updater selects their latest stable GitHub releases,

@@ -208,13 +208,13 @@ jobs:
         env:
           TARGET_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
-          if git diff --quiet -- pkgs/nordvpn/default.nix; then
+          if git diff --quiet -- pkgs/nordvpn/source.json; then
             echo "No NordVPN package update to commit."
             exit 0
           fi
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add pkgs/nordvpn/default.nix
+          git add pkgs/nordvpn/source.json
           git commit -m "nordvpn: ${{ needs.discover.outputs.source-tag }}"
           git push origin HEAD:"$TARGET_BRANCH"

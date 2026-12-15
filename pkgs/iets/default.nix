@@ -5,18 +5,7 @@
 }:
 
 let
-  version = "0.4.1";
-
-  sources = {
-    x86_64-linux = {
-      asset = "iets-${version}-x86_64-linux";
-      hash = "sha256-x+r/clD8dhpuhtvICJ8ubZpfyYyVhbNinZtNGG0n8ww=";
-    };
-    aarch64-linux = {
-      asset = "iets-${version}-aarch64-linux";
-      hash = "sha256-GDkvF0+UUuCF2wb8gNpSK0yzy0EpzdoJwJtEcJg6e6o=";
-    };
-  };
+  inherit (builtins.fromJSON (builtins.readFile ./source.json)) version sources;
 
   source =
     sources.${stdenvNoCC.hostPlatform.system}

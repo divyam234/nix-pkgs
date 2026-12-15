@@ -1,0 +1,13 @@
+{
+  "version": "3.3.0",
+  "sources": {
+    "x86_64-linux": {
+      "asset": "gost_3.3.0_linux_amd64.tar.gz",
+      "hash": "sha256-Z2+3940me2rnPfcZwMfytWXd5xR9qTXPr7weHaVYttU="
+    },
+    "aarch64-linux": {
+      "asset": "gost_3.3.0_linux_arm64.tar.gz",
+      "hash": "sha256-0DaZ4/OF1P9drWgEZxKt/MdRUyWgZNKrBG4L7OMPj48="
+    }
+  }
+}

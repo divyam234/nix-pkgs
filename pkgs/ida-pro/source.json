@@ -1,0 +1,13 @@
+{
+  "version": "9.5",
+  "sources": {
+    "x86_64-linux": {
+      "asset": "ida-pro-9.5-x86_64-linux.tar.gz",
+      "hash": "sha256-B1l3CKbkZg95OLe3WItgpbzhVRwa1Icf6c6tYJOyHdQ="
+    },
+    "aarch64-linux": {
+      "asset": "ida-pro-9.5-aarch64-linux.tar.gz",
+      "hash": "sha256-xdHQunJecoL99is2p088YFcJkV1vQJvmjwdk9coNRi8="
+    }
+  }
+}

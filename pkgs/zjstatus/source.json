@@ -1,0 +1,13 @@
+{
+  "version": "0.23.0",
+  "sources": {
+    "zjstatus": {
+      "asset": "zjstatus.wasm",
+      "hash": "sha256-4AaQEiNSQjnbYYAh5MxdF/gtxL+uVDKJW6QfA/E4Yf8="
+    },
+    "zjframes": {
+      "asset": "zjframes.wasm",
+      "hash": "sha256-jYnoMb3hlTY/qlqBCwRGCkIQBtN8mIbOniVRMPqToIU="
+    }
+  }
+}

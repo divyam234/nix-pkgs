@@ -5,21 +5,7 @@
 }:
 
 let
-  version = "1.76.1";
-
-  sources = {
-    x86_64-linux = {
-      asset = "rclone-v1.76.1-linux-amd64.tar.gz";
-      hash = "sha256-jVCeBwDNWhziEaLnaq0IJQaXD4brReFwdoUEQh8YCxo=";
-      dir = "rclone-v${version}-linux-amd64";
-    };
-
-    aarch64-linux = {
-      asset = "rclone-v1.76.1-linux-arm64.tar.gz";
-      hash = "sha256-vMnfOScgUUljPpB0rM4+OoQBrWTIGGIE2oV673sWAdY=";
-      dir = "rclone-v${version}-linux-arm64";
-    };
-  };
+  inherit (builtins.fromJSON (builtins.readFile ./source.json)) version sources;
 
   source =
     sources.${stdenv.hostPlatform.system}
@@ -34,7 +20,7 @@ stdenv.mkDerivation {
     inherit (source) hash;
   };
 
-  sourceRoot = source.dir;
+  sourceRoot = (lib.removeSuffix ".tar.gz" source.asset);
 
   dontConfigure = true;
   dontBuild = true;

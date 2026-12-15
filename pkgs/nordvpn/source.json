@@ -1,0 +1,13 @@
+{
+  "version": "6.2.0",
+  "sources": {
+    "x86_64-linux": {
+      "asset": "nordvpn-v6.2.0-linux-amd64.tar.gz",
+      "hash": "sha256-Bhd2FiXbG3aup/LZtJkZ8QnfWaHqrTSZFWq3x21cPKo="
+    },
+    "aarch64-linux": {
+      "asset": "nordvpn-v6.2.0-linux-arm64.tar.gz",
+      "hash": "sha256-dl9LYzxbSx07xCVvFENbKBvuKIt4LLnA+KVCPHFiFh4="
+    }
+  }
+}

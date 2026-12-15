@@ -1,7 +1,7 @@
 packages:
   iets:
     repo: numtide/iets
-    file: pkgs/iets/default.nix
+    file: pkgs/iets/source.json
     tagPrefix: v
     version:
       source: tag
@@ -34,7 +34,7 @@ packages:
       source: tag
   aria2:
     repo: antman666/Aria2-Pro-Core
-    file: pkgs/aria2/default.nix
+    file: pkgs/aria2/source.json
     tagPrefix: ''
     release:
       source: list
@@ -53,7 +53,7 @@ packages:
 
   brave:
     repo: brave/brave-browser
-    file: pkgs/brave/default.nix
+    file: pkgs/brave/source.json
     tagPrefix: v
     version:
       source: tag
@@ -65,7 +65,7 @@ packages:
 
   codeforge:
     repo: divyam234/codeforge
-    file: pkgs/codeforge/default.nix
+    file: pkgs/codeforge/source.json
     tagPrefix: v
     version:
       source: tag
@@ -82,14 +82,14 @@ packages:
   foliate:
     source: github-head
     repo: johnfactotum/foliate
-    file: pkgs/foliate/default.nix
+    file: pkgs/foliate/source.json
     fetchSubmodules: true
     version:
       base: 3.3.0
 
   fluxdown:
     repo: zerx-lab/FluxDown
-    file: pkgs/fluxdown/default.nix
+    file: pkgs/fluxdown/source.json
     tagPrefix: v
     version:
       source: tag
@@ -101,7 +101,7 @@ packages:
     source: github-head
     repo: hakone-org/hakone
     ref: HEAD
-    file: pkgs/hakone/default.nix
+    file: pkgs/hakone/source.json
     archive: true
     version:
       base: 1.0.0-beta.1
@@ -112,7 +112,7 @@ packages:
 
   zed-editor:
     repo: zed-industries/zed
-    file: pkgs/zed-editor/default.nix
+    file: pkgs/zed-editor/source.json
     tagPrefix: v
     version:
       source: tag
@@ -128,7 +128,7 @@ packages:
 
   ida-pro:
     repo: divyam234/nix-pkgs
-    file: pkgs/ida-pro/default.nix
+    file: pkgs/ida-pro/source.json
     tagPrefix: ida-pro-
     release:
       source: list
@@ -145,7 +145,7 @@ packages:
 
   bun:
     repo: oven-sh/bun
-    file: pkgs/bun/default.nix
+    file: pkgs/bun/source.json
     tagPrefix: bun-v
     version:
       source: tag
@@ -163,7 +163,7 @@ packages:
 
   hydra:
     repo: divyam234/hydra
-    file: pkgs/hydra/default.nix
+    file: pkgs/hydra/source.json
     tagPrefix: v
     version:
       source: tag
@@ -176,7 +176,7 @@ packages:
   opencode:
     source: npm
     package: '@opencode/cli'
-    file: pkgs/opencode/default.nix
+    file: pkgs/opencode/source.json
     assets:
       x86_64-linux:
         url: 'https://opencode.ai/files/bin/{version}/opencode-linux-x64.tar.gz'
@@ -189,7 +189,7 @@ packages:
 
   restic:
     repo: restic/restic
-    file: pkgs/restic/default.nix
+    file: pkgs/restic/source.json
     tagPrefix: v
     version:
       source: tag
@@ -205,7 +205,7 @@ packages:
 
   sonora:
     repo: sonorahq/sonora
-    file: pkgs/sonora/default.nix
+    file: pkgs/sonora/source.json
     tagPrefix: v
     version:
       source: tag
@@ -221,7 +221,7 @@ packages:
 
   rclone:
     repo: divyam234/nix-pkgs
-    file: pkgs/rclone/default.nix
+    file: pkgs/rclone/source.json
     tagPrefix: rclone-v
     release:
       source: list
@@ -246,7 +246,7 @@ packages:
 
   nordvpn:
     repo: divyam234/nix-pkgs
-    file: pkgs/nordvpn/default.nix
+    file: pkgs/nordvpn/source.json
     tagPrefix: nordvpn-v
     release:
       source: list
@@ -262,7 +262,7 @@ packages:
 
   tern:
     repo: divyam234/nix-pkgs
-    file: pkgs/tern/release.nix
+    file: pkgs/tern/source.json
     tagPrefix: tern-v
     release:
       source: list

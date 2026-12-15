@@ -3,19 +3,7 @@
 }:
 
 let
-  version = "1.0.5";
-
-  sources = {
-    x86_64-linux = {
-      asset = "hydra_Linux_x86_64.tar.gz";
-      hash = "sha256-fXf0HyAbu3mP5WRKTgaJDtbbkt1++zw0zLFOv1Y9WEU=";
-    };
-
-    aarch64-linux = {
-      asset = "hydra_Linux_arm64.tar.gz";
-      hash = "sha256-eovd11iFEUBoZGZ6fIx0QgPy3SZ7ZM+ZWxshSQJy3WY=";
-    };
-  };
+  inherit (builtins.fromJSON (builtins.readFile ./source.json)) version sources;
 in
 githubReleaseBinary {
   inherit version sources;

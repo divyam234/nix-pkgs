@@ -13,7 +13,7 @@ Automates:
   5. Repack into ida-pro-{version}.tar.gz
   6. nix store prefetch-file → get Nix hash
   7. gh release create + upload
-  8. Rewrite pkgs/ida-pro/default.nix
+  8. Report that per-platform release metadata must be updated separately
 """
 
 import argparse
@@ -308,26 +308,9 @@ def upload_github_release(version, tarball_path, repo=OWN_REPO):
 # ── nix package update ───────────────────────────────────────────
 
 def update_nix_package(version, hash_val):
-    pkg_file = REPO_ROOT / "pkgs/ida-pro/default.nix"
-    log(f"Updating {pkg_file.relative_to(REPO_ROOT)} ...")
-    text = pkg_file.read_text()
-
-    text = re.sub(
-        r'^\s*version\s*=\s*"[^"]*"\s*;',
-        f'  version = "{version}";',
-        text,
-        count=1,
-        flags=re.MULTILINE,
-    )
-    text = re.sub(
-        r'^\s*hash\s*=\s*"[^"]*"\s*;',
-        f'  hash = "{hash_val}";',
-        text,
-        count=1,
-        flags=re.MULTILINE,
-    )
-
-    pkg_file.write_text(text)
+    # This legacy script creates a combined archive, not the separate
+    # platform archives consumed by the Nix package.
+    log("Release metadata unchanged: separate platform hashes are required.")
 
 
 # ── main ──────────────────────────────────────────────────────────

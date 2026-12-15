@@ -83,10 +83,10 @@
 }:
 
 let
-  rev = "03fef03b761d38bf4a78b381ad937cdc2856d97d";
+  inherit (builtins.fromJSON (builtins.readFile ./source.json)) rev;
   src = fetchurl {
     url = "https://github.com/hakone-org/hakone/archive/${rev}.tar.gz";
-    hash = "sha256-h0+O/sNcEqLZOr6wzIm6u0oUuhM3QE9+bV40T9S0a/k=";
+    inherit (builtins.fromJSON (builtins.readFile ./source.json)) hash;
   };
   # Use the media-library patches from the exact same source revision.
   patchDir = runCommand "hakone-medialibrary-patches" { } ''
@@ -97,7 +97,7 @@ let
   medialibrary = callPackage ./medialibrary.nix { inherit patchDir; };
   hakone = stdenv.mkDerivation (finalAttrs: {
     pname = "hakone-unwrapped";
-    version = "1.0.0-beta.1";
+    inherit (builtins.fromJSON (builtins.readFile ./source.json)) version;
     inherit src rev;
 
     sourceRoot = "hakone-${finalAttrs.rev}";

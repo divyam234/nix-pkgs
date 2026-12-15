@@ -9,27 +9,7 @@
 }:
 
 let
-  version = "1.4.5";
-
-  sources = {
-    x86_64-linux = {
-      asset = "bun-linux-x64.zip";
-      hash = "sha256-lFWbO1KJlaSUUvnyQEzsdPLv19BuCgAKjNIUsCw2Zus=";
-      dir = "bun-linux-x64";
-    };
-
-    x86_64-linux-baseline = {
-      asset = "bun-linux-x64-baseline.zip";
-      hash = "sha256-3LI6GKHC//EtV7zvaW27tC62f94p9DgW7LWVRZokxGM=";
-      dir = "bun-linux-x64-baseline";
-    };
-
-    aarch64-linux = {
-      asset = "bun-linux-aarch64.zip";
-      hash = "sha256-GGVqO/DqVkH1eWrkITt1JVV5pwoP3tLzN5M3hVaM34Q=";
-      dir = "bun-linux-aarch64";
-    };
-  };
+  inherit (builtins.fromJSON (builtins.readFile ./source.json)) version sources;
 
   system = stdenvNoCC.hostPlatform.system;
   source = sources.${system} or (throw "bun is not packaged for ${system}");
@@ -50,7 +30,7 @@ stdenvNoCC.mkDerivation {
     inherit (source) hash;
   };
 
-  sourceRoot = source.dir;
+  sourceRoot = (lib.removeSuffix ".zip" source.asset);
 
   nativeBuildInputs = [
     autoPatchelfHook
@@ -72,7 +52,7 @@ stdenvNoCC.mkDerivation {
         install -Dm755 bun "$out/libexec/bun"
         mkdir baseline
         unzip -q "$baselineSrc" -d baseline
-        install -Dm755 "baseline/${baselineSource.dir}/bun" "$out/libexec/bun-baseline"
+        install -Dm755 "baseline/${(lib.removeSuffix ".zip" baselineSource.asset)}/bun" "$out/libexec/bun-baseline"
         install -Dm755 /dev/stdin "$out/bin/bun" <<EOF
         #!${runtimeShell}
 

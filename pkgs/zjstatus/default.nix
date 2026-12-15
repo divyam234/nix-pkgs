@@ -5,20 +5,20 @@
 }:
 
 let
-  version = "0.23.0";
+  inherit (builtins.fromJSON (builtins.readFile ./source.json)) version sources;
 in
 stdenvNoCC.mkDerivation {
   pname = "zjstatus";
   inherit version;
 
   src = fetchurl {
-    url = "https://github.com/dj95/zjstatus/releases/download/v${version}/zjstatus.wasm";
-    hash = "sha256-4AaQEiNSQjnbYYAh5MxdF/gtxL+uVDKJW6QfA/E4Yf8=";
+    url = "https://github.com/dj95/zjstatus/releases/download/v${version}/${sources.zjstatus.asset}";
+    inherit (sources.zjstatus) hash;
   };
 
   srcZjframes = fetchurl {
-    url = "https://github.com/dj95/zjstatus/releases/download/v${version}/zjframes.wasm";
-    hash = "sha256-jYnoMb3hlTY/qlqBCwRGCkIQBtN8mIbOniVRMPqToIU=";
+    url = "https://github.com/dj95/zjstatus/releases/download/v${version}/${sources.zjframes.asset}";
+    inherit (sources.zjframes) hash;
   };
 
   dontUnpack = true;

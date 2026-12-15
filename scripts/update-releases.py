@@ -161,38 +161,8 @@ def load_manifest(path):
     return data["packages"]
 
 
-def current_version(package_text):
-    match = re.search(r'^\s*version = "([^"]+)";', package_text, re.MULTILINE)
-    if not match:
-        raise RuntimeError('could not find `version = "...";` in package file')
-    return match.group(1)
-
-
-def read_top_level_field(package_text, field):
-    match = re.search(rf'^\s*{re.escape(field)} = "([^"]+)";', package_text, re.MULTILINE)
-    if not match:
-        raise RuntimeError(f"could not find `{field} = \"...\";` in package file")
-    return match.group(1)
-
-
-def read_system_field(package_text, system, field):
-    block_pattern = re.compile(rf'({re.escape(system)} = \{{.*?\n\s*\}};)', re.DOTALL)
-    block_match = block_pattern.search(package_text)
-    if not block_match:
-        raise RuntimeError(f"could not find source block for {system}")
-    match = re.search(rf'{re.escape(field)} = "([^"]+)";', block_match.group(1))
-    if not match:
-        raise RuntimeError(f"could not find {field} for {system}")
-    return match.group(1)
-
-
-def replace_top_level_field(package_text, field, value):
-    pattern = re.compile(rf'(^\s*{re.escape(field)} = ")[^"]+(";)', re.MULTILINE)
-    updated_text, count = pattern.subn(rf'\g<1>{value}\2', package_text, count=1)
-    if count == 0:
-        raise RuntimeError(f"could not find `{field} = \"...\";` in package file")
-    return updated_text
-
+def render_metadata(metadata):
+    return json.dumps(metadata, indent=2) + "\n"
 
 def github_head_version(current, commit, config):
     version_cfg = config.get("version", {})
@@ -201,29 +171,6 @@ def github_head_version(current, commit, config):
         return base
     date = commit["commit"]["committer"]["date"][:10]
     return f"{base}-unstable-{date}"
-
-
-def replace_system_field(package_text, system, field, value):
-    block_pattern = re.compile(rf'({re.escape(system)} = \{{.*?\n\s*\}};)', re.DOTALL)
-    block_match = block_pattern.search(package_text)
-    if not block_match:
-        raise RuntimeError(f"could not find source block for {system}")
-
-    block = block_match.group(1)
-    updated_block, count = re.subn(
-        rf'({re.escape(field)} = ")[^"]+(";)',
-        rf'\g<1>{value}\2',
-        block,
-        count=1,
-    )
-    if count == 0:
-        raise RuntimeError(f"could not update {field} for {system}")
-
-    return package_text[: block_match.start(1)] + updated_block + package_text[block_match.end(1) :]
-
-
-def render_version_template(value, version):
-    return value.replace("${version}", version)
 
 
 def resolve_asset_name(assets_index, asset_spec, version):
@@ -362,7 +309,8 @@ def prepare_npm_update(repo_root, package_name, config):
 
     package_file = repo_root / config["file"]
     package_text = package_file.read_text()
-    old_version = current_version(package_text)
+    metadata = json.loads(package_text)
+    old_version = metadata["version"]
 
     new_version = run_npm_latest(package)["version"]
     tag = f"{package}@{new_version}"
@@ -388,9 +336,11 @@ def prepare_npm_update(repo_root, package_name, config):
             "url": asset_url,
         }
 
-    updated_text = replace_top_level_field(package_text, "version", new_version)
-    for system, source in updates.items():
-        updated_text = replace_system_field(updated_text, system, "hash", source["hash"])
+    metadata.update(version=new_version, sources={
+        system: {"asset": source["asset"], "hash": source["hash"]}
+        for system, source in updates.items()
+    })
+    updated_text = render_metadata(metadata)
 
     return PackageUpdate(
         name=package_name,
@@ -416,7 +366,8 @@ def prepare_update(repo_root, package_name, config):
 
     package_file = repo_root / config["file"]
     package_text = package_file.read_text()
-    old_version = current_version(package_text)
+    metadata = json.loads(package_text)
+    old_version = metadata["version"]
 
     release = select_release(run_gh_selected_releases(config), config)
     tag = release["tag_name"]
@@ -456,19 +407,10 @@ def prepare_update(repo_root, package_name, config):
             "hash": prefetch_hash(asset_url),
         }
 
-    updated_text = replace_top_level_field(package_text, "version", new_version)
-    for system, source in updates.items():
-        asset_spec = config["assets"][system]
-        is_external = isinstance(asset_spec, dict) and "url" in asset_spec
-        if not is_external:
-            current_asset = read_system_field(package_text, system, "asset")
-            if render_version_template(current_asset, new_version) != source["asset"]:
-                updated_text = replace_system_field(updated_text, system, "asset", source["asset"])
-        updated_text = replace_system_field(updated_text, system, "hash", source["hash"])
-
-    download_tag_field = config.get("downloadTagField")
-    if download_tag_field:
-        updated_text = replace_top_level_field(updated_text, download_tag_field, tag)
+    metadata.update(version=new_version, sources=updates)
+    if config.get("downloadTagField"):
+        metadata[config["downloadTagField"]] = tag
+    updated_text = render_metadata(metadata)
 
     return PackageUpdate(
         name=package_name,
@@ -524,8 +466,9 @@ def prepare_github_release_flake_update(repo_root, package_name, config):
 def prepare_github_head_update(repo_root, package_name, config):
     package_file = repo_root / config["file"]
     package_text = package_file.read_text()
-    old_version = current_version(package_text)
-    old_rev = read_top_level_field(package_text, "rev")
+    metadata = json.loads(package_text)
+    old_version = metadata["version"]
+    old_rev = metadata["rev"]
 
     ref = config.get("ref", "HEAD")
     commit = run_gh_commit(config["repo"], ref)
@@ -545,9 +488,8 @@ def prepare_github_head_update(repo_root, package_name, config):
             fetch_submodules=fetch_submodules,
         )
 
-    updated_text = replace_top_level_field(package_text, "version", new_version)
-    updated_text = replace_top_level_field(updated_text, "rev", rev)
-    updated_text = replace_top_level_field(updated_text, "hash", source_hash)
+    metadata.update(version=new_version, rev=rev, hash=source_hash)
+    updated_text = render_metadata(metadata)
 
     return PackageUpdate(
         name=package_name,
@@ -570,41 +512,17 @@ def prepare_github_head_update(repo_root, package_name, config):
 def verify_update(update):
     current_text = update.file.read_text()
     problems = []
+    if update.file.suffix == ".json":
+        if json.loads(current_text) != json.loads(update.text):
+            problems.append("release metadata does not match the selected release")
+        return problems
     if "flake" in update.sources:
         source = update.sources["flake"]
         match = flake_release_pattern(source["input"], source["repo"]).search(current_text)
         if match is None or match.group(2) != update.tag:
             problems.append(f"flake input release tag does not match {update.tag}")
         return problems
-    if current_version(current_text) != update.new_version:
-        problems.append(f"version is {current_version(current_text)}, expected {update.new_version}")
-    if "source" in update.sources:
-        source = update.sources["source"]
-        current_rev = read_top_level_field(current_text, "rev")
-        current_hash = read_top_level_field(current_text, "hash")
-        if current_rev != source["rev"]:
-            problems.append(f"rev is {current_rev}, expected {source['rev']}")
-        if current_hash != source["hash"]:
-            problems.append("hash does not match the selected source revision")
-        return problems
-
-    for system, source in update.sources.items():
-        is_external = "url" in source
-        if not is_external:
-            try:
-                current_asset = read_system_field(current_text, system, "asset")
-            except RuntimeError:
-                current_asset = None
-            if current_asset is not None and render_version_template(current_asset, update.new_version) != source["asset"]:
-                problems.append(f"{system} asset is {current_asset}, expected {source['asset']}")
-        try:
-            current_hash = read_system_field(current_text, system, "hash")
-        except RuntimeError as error:
-            problems.append(str(error))
-            continue
-        if current_hash != source["hash"]:
-            problems.append(f"{system} hash does not match the release asset")
-    return problems
+    raise RuntimeError(f"unsupported metadata file: {update.file}")
 
 
 def run_smoke_test(package_name, config, version):

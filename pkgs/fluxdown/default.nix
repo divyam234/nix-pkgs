@@ -9,14 +9,7 @@
 }:
 
 let
-  version = "0.6.14";
-
-  sources = {
-    x86_64-linux = {
-      asset = "FluxDown-0.6.14-linux-x64.tar.gz";
-      hash = "sha256-gD4TnqHqy7l/aGXTewcOCW0C7PAtkkWoPGMLfPPu+Js=";
-    };
-  };
+  inherit (builtins.fromJSON (builtins.readFile ./source.json)) version sources;
 
   source =
     sources.${stdenvNoCC.hostPlatform.system}

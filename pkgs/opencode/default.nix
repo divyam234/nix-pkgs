@@ -9,19 +9,7 @@
 }:
 
 let
-  version = "2.5.1";
-
-  sources = {
-    x86_64-linux = {
-      asset = "opencode-linux-x64.tar.gz";
-      hash = "sha256-RPufs95hHJjqQqH1tfwBaVIET2mvr9OSuG+Ge2QpHe8=";
-    };
-
-    aarch64-linux = {
-      asset = "opencode-linux-arm64.tar.gz";
-      hash = "sha256-avwblTEnOBUYCCYi4ziuxT1PEfSEDZnDEj47iEXyM3I=";
-    };
-  };
+  inherit (builtins.fromJSON (builtins.readFile ./source.json)) version sources;
 
   source =
     sources.${stdenv.hostPlatform.system}

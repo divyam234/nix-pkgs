@@ -20,14 +20,14 @@
 
 stdenv.mkDerivation (finalAttrs: {
   pname = "foliate";
-  version = "3.3.0-unstable-2026-04-08";
-  rev = "67b6676d3f936c5edea91d4d903385ef39dd25c0";
+  inherit (builtins.fromJSON (builtins.readFile ./source.json)) version;
+  inherit (builtins.fromJSON (builtins.readFile ./source.json)) rev;
 
   src = fetchFromGitHub {
     owner = "johnfactotum";
     repo = "foliate";
     inherit (finalAttrs) rev;
-    hash = "sha256-bDmLSWnSjyy+ZjzfHJzoE5yPi2HitFkaLZ3pYfGChwE=";
+    inherit (builtins.fromJSON (builtins.readFile ./source.json)) hash;
     fetchSubmodules = true;
   };
 

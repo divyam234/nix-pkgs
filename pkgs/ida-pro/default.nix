@@ -35,18 +35,7 @@
 }:
 
 let
-  version = "9.5";
-
-  sources = {
-    x86_64-linux = {
-      asset = "ida-pro-${version}-x86_64-linux.tar.gz";
-      hash = "sha256-B1l3CKbkZg95OLe3WItgpbzhVRwa1Icf6c6tYJOyHdQ=";
-    };
-    aarch64-linux = {
-      asset = "ida-pro-${version}-aarch64-linux.tar.gz";
-      hash = "sha256-xdHQunJecoL99is2p088YFcJkV1vQJvmjwdk9coNRi8=";
-    };
-  };
+  inherit (builtins.fromJSON (builtins.readFile ./source.json)) version sources;
 
   source =
     sources.${stdenv.hostPlatform.system}

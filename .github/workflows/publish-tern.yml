@@ -90,12 +90,12 @@ jobs:
           VERSION: ${{ needs.publish.outputs.version }}
         run: |
           set -euo pipefail
-          if git diff --quiet -- pkgs/tern/release.nix; then
+          if git diff --quiet -- pkgs/tern/source.json; then
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add pkgs/tern/release.nix
+          git add pkgs/tern/source.json
           git commit -m "tern: $VERSION"
           git pull --rebase origin "$TARGET_BRANCH"
           git push origin HEAD:"$TARGET_BRANCH"

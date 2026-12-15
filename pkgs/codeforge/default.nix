@@ -3,19 +3,7 @@
 }:
 
 let
-  version = "0.6.8";
-
-  sources = {
-    x86_64-linux = {
-      asset = "codeforge_0.6.8_linux_amd64.tar.gz";
-      hash = "sha256-jvP4zumV8MZrJmipM0HVbVtRwtt4HbYxUnZM0I3Qzfo=";
-    };
-
-    aarch64-linux = {
-      asset = "codeforge_0.6.8_linux_arm64.tar.gz";
-      hash = "sha256-EkTSnSYFqbRVKjWmmLSilhSUdAlNkzhtMaQhmXpEriE=";
-    };
-  };
+  inherit (builtins.fromJSON (builtins.readFile ./source.json)) version sources;
 in
 githubReleaseBinary {
   inherit version sources;

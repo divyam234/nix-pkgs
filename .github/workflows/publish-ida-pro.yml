@@ -110,11 +110,9 @@ jobs:
                       f.write("publish=true\n")
                   sys.exit(0)
 
-          current = ""
-          with open("pkgs/ida-pro/default.nix") as f:
-              m = re.search(r'^\s*version = "([^"]+)";', f.read(), re.MULTILINE)
-              if m:
-                  current = m.group(1)
+          import json
+          with open("pkgs/ida-pro/source.json") as f:
+              current = json.load(f)["version"]
 
           if force and ver:
               print(f"force=true, rebuilding {ver} even if release exists.", flush=True)
@@ -291,21 +289,29 @@ jobs:
           X86_HASH="${{ steps.hash.outputs['x86_64-linux'] }}"
           ARM_HASH="${{ steps.hash.outputs['aarch64-linux'] }}"
 
-          sed -i \
-            -e "s/^\(\s*\)version = \".*\";/\1version = \"${VERSION}\";/" \
-            -e "/^    x86_64-linux = {/,/^    };/s|hash = \".*\";|hash = \"${X86_HASH}\";|" \
-            -e "/^    aarch64-linux = {/,/^    };/s|hash = \".*\";|hash = \"${ARM_HASH}\";|" \
-            pkgs/ida-pro/default.nix
+          python3 - "$VERSION" "$X86_HASH" "$ARM_HASH" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          version, x86_hash, arm_hash = sys.argv[1:]
+          path = Path("pkgs/ida-pro/source.json")
+          data = json.loads(path.read_text())
+          data["version"] = version
+          for system, digest in (("x86_64-linux", x86_hash), ("aarch64-linux", arm_hash)):
+              data["sources"][system] = {"asset": f"ida-pro-{version}-{system}.tar.gz", "hash": digest}
+          path.write_text(json.dumps(data, indent=2) + "\n")
+          PY
 
       - name: Commit package update
         run: |
-          if git diff --quiet -- pkgs/ida-pro/default.nix; then
+          if git diff --quiet -- pkgs/ida-pro/source.json; then
             echo "No package updates to commit."
             exit 0
           fi
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add pkgs/ida-pro/default.nix
+          git add pkgs/ida-pro/source.json
           git commit -m "ida-pro: ${{ needs.scrape.outputs.version }}"
           git push origin HEAD:"${{ github.event.repository.default_branch }}"

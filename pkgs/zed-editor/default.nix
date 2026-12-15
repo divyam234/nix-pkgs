@@ -8,19 +8,7 @@
 }:
 
 let
-  version = "1.32.0";
-
-  sources = {
-    x86_64-linux = {
-      asset = "zed-linux-x86_64.tar.gz";
-      hash = "sha256-zhZLPx+SzJRzecbB2tNZ0NesBf4UOaXvOH9N28KoIhw=";
-    };
-
-    aarch64-linux = {
-      asset = "zed-linux-aarch64.tar.gz";
-      hash = "sha256-XRc7/pa4eQkyV9MuCqoNTICRHLmsVTYmoQ8VHR6uE3I=";
-    };
-  };
+  inherit (builtins.fromJSON (builtins.readFile ./source.json)) version sources;
 
   source =
     sources.${stdenvNoCC.hostPlatform.system}

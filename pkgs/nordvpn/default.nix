@@ -15,21 +15,7 @@
   openvpn,
 }:
 let
-  version = "6.2.0";
-
-  sources = {
-    x86_64-linux = {
-      asset = "nordvpn-v${version}-linux-amd64.tar.gz";
-      hash = "sha256-Bhd2FiXbG3aup/LZtJkZ8QnfWaHqrTSZFWq3x21cPKo=";
-      dir = "nordvpn-v${version}-linux-amd64";
-    };
-
-    aarch64-linux = {
-      asset = "nordvpn-v${version}-linux-arm64.tar.gz";
-      hash = "sha256-dl9LYzxbSx07xCVvFENbKBvuKIt4LLnA+KVCPHFiFh4=";
-      dir = "nordvpn-v${version}-linux-arm64";
-    };
-  };
+  inherit (builtins.fromJSON (builtins.readFile ./source.json)) version sources;
 
   source =
     sources.${stdenv.hostPlatform.system}
@@ -44,7 +30,7 @@ stdenv.mkDerivation {
     inherit (source) hash;
   };
 
-  sourceRoot = source.dir;
+  sourceRoot = (lib.removeSuffix ".tar.gz" source.asset);
 
   nativeBuildInputs = [
     autoPatchelfHook

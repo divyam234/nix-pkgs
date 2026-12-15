@@ -10,13 +10,13 @@
 }:
 
 let
-  version = "0.5.1";
+  inherit (builtins.fromJSON (builtins.readFile ./source.json)) version hash;
 
   pname = "mcontrolcenter";
 
   src = fetchurl {
     url = "https://github.com/dmitry-s93/MControlCenter/releases/download/${version}/MControlCenter-${version}-bin.tar.gz";
-    hash = "sha256-cEhJuQenflZAVoBUE/2h4Uat6RkUxQ+yb1CLeeJrQbA=";
+    inherit hash;
   };
 
   runtimeLibs = lib.makeLibraryPath [
