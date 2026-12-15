@@ -101,7 +101,6 @@
             name:
             !(builtins.elem name [
               "hakone"
-              "iets-classic"
               "luciole"
               "tern-headless"
               "umbriel"

@@ -21,7 +21,6 @@ in
 packages
 // {
   # Alternate entry points and platform-specific exceptions.
-  iets-classic = callPackage ./iets/classic.nix;
   tern-headless = callPackage ./tern/headless.nix;
   sublime = if pkgs.stdenv.hostPlatform.isAarch64 then prev.sublime4 else packages.sublime;
 }
