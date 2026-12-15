@@ -108,6 +108,11 @@ in
 craneLib.buildPackage (
   commonArgs
   // {
+    # Upstream patches crates.io dependencies to local paths (gpui-fast, etc.).
+    # Crane's buildDepsOnly stubs those paths, breaking crates such as
+    # gpui-kit-assets, so build from the real source tree directly.
+    cargoArtifacts = null;
+
     nativeBuildInputs = commonArgs.nativeBuildInputs ++ [
       autoPatchelfHook
       makeWrapper
