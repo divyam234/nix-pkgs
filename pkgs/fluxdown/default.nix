@@ -28,6 +28,7 @@
   vulkan-headers,
   vulkan-loader,
   wayland,
+  xdo,
   xkeyboard_config,
   zstd,
 }:
@@ -56,6 +57,7 @@ let
     sqlite
     vulkan-loader
     wayland
+    xdo
     zstd
   ];
   runtimePath = lib.makeLibraryPath runtimeLibraries;
@@ -102,14 +104,10 @@ let
     env.FLUXDOWN_APP_VERSION = version;
     doCheck = false;
   };
-
-  cargoArtifacts = craneLib.buildDepsOnly commonArgs;
 in
 craneLib.buildPackage (
   commonArgs
   // {
-    inherit cargoArtifacts;
-
     nativeBuildInputs = commonArgs.nativeBuildInputs ++ [
       autoPatchelfHook
       makeWrapper
