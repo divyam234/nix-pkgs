@@ -91,6 +91,28 @@ class MetadataTests(unittest.TestCase):
             },
         )
 
+    def test_github_tag(self):
+        self.write({"version": "0.6.14", "rev": "old", "hash": "old-hash"})
+        config = {
+            "source": "github-tag",
+            "file": "source.json",
+            "repo": "example/app",
+            "tagPrefix": "v",
+            "version": {"source": "tag"},
+        }
+        release = {"tag_name": "v0.7.0"}
+        with (
+            patch.object(updater, "run_gh_selected_releases", return_value=[release]),
+            patch.object(updater, "select_release", return_value=release),
+            patch.object(updater, "run_gh_commit", return_value={"sha": "new"}),
+            patch.object(updater, "prefetch_github_source", return_value="new-hash"),
+        ):
+            update = updater.prepare_update(self.root, "example", config)
+        self.assert_update(
+            update,
+            {"version": "0.7.0", "rev": "new", "hash": "new-hash"},
+        )
+
     def test_github_head(self):
         self.write({"version": "1.0.0", "rev": "old", "hash": "old-hash"})
         config = {"file": "source.json", "repo": "example/app", "archive": True}

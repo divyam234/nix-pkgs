@@ -1,9 +1,5 @@
 {
   "version": "0.6.14",
-  "sources": {
-    "x86_64-linux": {
-      "asset": "FluxDown-0.6.14-linux-x64.tar.gz",
-      "hash": "sha256-gD4TnqHqy7l/aGXTewcOCW0C7PAtkkWoPGMLfPPu+Js="
-    }
-  }
+  "rev": "66fb030eeb7bc819a00c0f6ac1a049365d6f1e86",
+  "hash": "sha256-zqA5wRZMqzSbFTgz254g4BLnQNYAU0Vyr5X8x27IcHM="
 }

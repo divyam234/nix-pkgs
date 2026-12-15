@@ -1,58 +1,148 @@
 {
   lib,
-  githubReleaseSource,
-  gpuiApp,
+  craneLib,
+  fetchFromGitHub,
+  pkg-config,
+  cmake,
+  clang,
+  makeWrapper,
+  wrapGAppsHook3,
+  autoPatchelfHook,
+  alsa-lib,
+  dbus,
+  fontconfig,
+  freetype,
+  glib,
   gtk3,
   libayatana-appindicator,
-  wrapGAppsHook3,
+  libGL,
+  libdrm,
+  libglvnd,
+  libnotify,
+  libsecret,
+  libx11,
+  libxcb,
+  libxkbcommon,
+  openssl,
+  sqlite,
+  vulkan-headers,
+  vulkan-loader,
+  wayland,
+  xkeyboard_config,
+  zstd,
 }:
 
 let
-  inherit
-    (githubReleaseSource {
-      release = ./source.json;
-      repo = "zerx-lab/FluxDown";
-    })
-    version
-    sources
-    src
-    ;
-in
-gpuiApp {
-  pname = "fluxdown";
-  inherit version;
+  metadata = builtins.fromJSON (builtins.readFile ./source.json);
+  inherit (metadata) version rev hash;
 
-  inherit src;
-
-  sourceRoot = "FluxDown-${version}-linux-x64";
-  dontConfigure = true;
-  dontBuild = true;
-  binaryPath = "bin/fluxdown-desktop";
-  nativeBuildInputs = [ wrapGAppsHook3 ];
-  buildInputs = [
+  runtimeLibraries = [
+    alsa-lib
+    dbus
+    fontconfig
+    freetype
+    glib
     gtk3
     libayatana-appindicator
+    libdrm
+    libGL
+    libglvnd
+    libnotify
+    libsecret
+    libx11
+    libxcb
+    libxkbcommon
+    openssl
+    sqlite
+    vulkan-loader
+    wayland
+    zstd
+  ];
+  runtimePath = lib.makeLibraryPath runtimeLibraries;
+  binaries = [
+    "fluxdown-desktop"
+    "fluxdown-agent"
+    "fluxdownd"
+    "fluxdown_nmh"
   ];
 
-  installPhase = ''
-    runHook preInstall
+  commonArgs = {
+    pname = "fluxdown";
+    inherit version;
+    src = fetchFromGitHub {
+      owner = "zerx-lab";
+      repo = "FluxDown";
+      inherit rev hash;
+    };
+    strictDeps = true;
 
-    for binary in fluxdown-desktop fluxdown-agent fluxdownd fluxdown_nmh; do
-      install -Dm755 "$binary" "$out/bin/$binary"
-    done
-    install -Dm644 com.fluxdown.app.desktop $out/share/applications/com.fluxdown.app.desktop
-    install -Dm644 com.fluxdown.app.png $out/share/pixmaps/com.fluxdown.app.png
-    substituteInPlace $out/share/applications/com.fluxdown.app.desktop \
-      --replace-fail 'Exec=fluxdown-desktop' "Exec=$out/bin/fluxdown-desktop"
+    nativeBuildInputs = [
+      clang
+      cmake
+      pkg-config
+    ];
+    buildInputs = runtimeLibraries ++ [
+      vulkan-headers
+    ];
 
-    runHook postInstall
-  '';
-
-  meta = {
-    description = "Native multi-protocol download manager";
-    homepage = "https://github.com/zerx-lab/FluxDown";
-    license = lib.licenses.agpl3Only;
-    mainProgram = "fluxdown-desktop";
-    platforms = builtins.attrNames sources;
+    cargoExtraArgs = lib.concatStringsSep " " [
+      "--locked"
+      "-p"
+      "fluxdown_ui_app"
+      "-p"
+      "fluxdown_agent"
+      "-p"
+      "fluxdown_daemon"
+      "-p"
+      "fluxdown_nmh"
+      "--features"
+      "fluxdown_agent/desktop"
+      "--bins"
+    ];
+    env.FLUXDOWN_APP_VERSION = version;
+    doCheck = false;
   };
-}
+
+  cargoArtifacts = craneLib.buildDepsOnly commonArgs;
+in
+craneLib.buildPackage (
+  commonArgs
+  // {
+    inherit cargoArtifacts;
+
+    nativeBuildInputs = commonArgs.nativeBuildInputs ++ [
+      autoPatchelfHook
+      makeWrapper
+      wrapGAppsHook3
+    ];
+
+    postInstall = ''
+      install -Dm644 packaging/linux/com.fluxdown.app.desktop \
+        "$out/share/applications/com.fluxdown.app.desktop"
+      install -Dm644 assets/logo/fluxdown_logo.png \
+        "$out/share/pixmaps/com.fluxdown.app.png"
+      substituteInPlace "$out/share/applications/com.fluxdown.app.desktop" \
+        --replace-fail 'Exec=fluxdown-desktop' "Exec=$out/bin/fluxdown-desktop"
+    '';
+
+    postFixup = ''
+      for binary in ${lib.concatStringsSep " " binaries}; do
+        patchelf "$out/bin/$binary" --add-rpath ${runtimePath}
+        wrapProgram "$out/bin/$binary" \
+          --prefix LD_LIBRARY_PATH : ${runtimePath} \
+          --set-default XKB_CONFIG_ROOT "${xkeyboard_config}/share/X11/xkb"
+      done
+    '';
+
+    meta = {
+      description = "Native multi-protocol download manager";
+      homepage = "https://github.com/zerx-lab/FluxDown";
+      license = lib.licenses.agpl3Only;
+      mainProgram = "fluxdown-desktop";
+      platforms = [
+        "x86_64-linux"
+        "aarch64-linux"
+      ];
+    };
+  }
+)

@@ -63,23 +63,13 @@ packages:
       args: [--version]
       expectedOutput: '{version}'
 
-  foliate:
-    source: github-head
-    repo: johnfactotum/foliate
-    file: pkgs/foliate/source.json
-    fetchSubmodules: true
-    version:
-      base: 3.3.0
-
   fluxdown:
+    source: github-tag
     repo: zerx-lab/FluxDown
     file: pkgs/fluxdown/source.json
     tagPrefix: v
     version:
       source: tag
-    assets:
-      x86_64-linux:
-        name: FluxDown-{version}-linux-x64.tar.gz
 
   hakone:
     source: github-head

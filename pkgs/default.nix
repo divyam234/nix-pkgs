@@ -1,7 +1,13 @@
-{ pkgs, prev }:
+{
+  pkgs,
+  prev,
+  crane,
+  rustToolchain,
+}:
 
 let
   helpers = {
+    craneLib = (crane.mkLib pkgs).overrideToolchain (_: rustToolchain);
     githubReleaseBinary = pkgs.callPackage ../lib/github-release-binary.nix {
       inherit (helpers) githubReleaseSource;
     };

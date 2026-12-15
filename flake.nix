@@ -3,6 +3,11 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    crane.url = "github:ipetkov/crane";
+    rust-overlay = {
+      url = "github:oxalica/rust-overlay";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     luciole = {
       url = "github:noctalia-dev/luciole/v1.2.0";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -21,6 +26,8 @@
     {
       self,
       nixpkgs,
+      crane,
+      rust-overlay,
       home-manager,
       luciole,
       umbriel,
@@ -36,9 +43,16 @@
     {
       overlays.default =
         final: prev:
+        let
+          rustPkgs = import nixpkgs {
+            system = final.stdenv.hostPlatform.system;
+            overlays = [ (import rust-overlay) ];
+          };
+          rustToolchain = rustPkgs.rust-bin.stable.latest.default;
+        in
         (import ./pkgs {
           pkgs = final;
-          inherit prev;
+          inherit prev crane rustToolchain;
         })
         // {
           luciole = final.callPackage "${luciole}/nix/package.nix" {

@@ -394,6 +394,9 @@ def prepare_update(repo_root, package_name, config):
     if config.get("source") == "github-head":
         return prepare_github_head_update(repo_root, package_name, config)
 
+    if config.get("source") == "github-tag":
+        return prepare_github_tag_update(repo_root, package_name, config)
+
     if config.get("source") == "npm":
         return prepare_npm_update(repo_root, package_name, config)
 
@@ -501,6 +504,51 @@ def prepare_github_release_flake_update(repo_root, package_name, config):
             "flake": {
                 "input": config["input"],
                 "repo": config["repo"],
+            }
+        },
+        changed=updated_text != package_text,
+        text=updated_text,
+    )
+
+
+def prepare_github_tag_update(repo_root, package_name, config):
+    package_file = repo_root / config["file"]
+    package_text = package_file.read_text()
+    metadata = json.loads(package_text)
+    old_version = metadata["version"]
+    old_rev = metadata["rev"]
+
+    release = select_release(run_gh_selected_releases(config), config)
+    tag = release["tag_name"]
+    new_version = release_version(release, config)
+    old_semver = parse_semver(old_version)
+    new_semver = parse_semver(new_version)
+    if old_semver and new_semver and new_semver < old_semver:
+        raise RuntimeError(
+            f"refusing to downgrade {package_name} from {old_version} to {new_version}"
+        )
+    if not re.fullmatch(r"[A-Za-z0-9._+-]+", tag):
+        raise RuntimeError(f"unsupported release tag: {tag}")
+    commit = run_gh_commit(config["repo"], tag)
+    rev = commit["sha"]
+    source_hash = prefetch_github_source(
+        config["repo"],
+        rev,
+        fetch_submodules=config.get("fetchSubmodules", False),
+    )
+    metadata.update(version=new_version, rev=rev, hash=source_hash)
+    updated_text = render_metadata(metadata)
+    return PackageUpdate(
+        name=package_name,
+        file=package_file,
+        old_version=old_version,
+        new_version=new_version,
+        tag=tag,
+        sources={
+            "source": {
+                "oldRev": old_rev,
+                "rev": rev,
+                "hash": source_hash,
             }
         },
         changed=updated_text != package_text,

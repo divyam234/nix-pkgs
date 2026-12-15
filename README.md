@@ -14,7 +14,7 @@ Replace `rclone` with any package below.
 ## Packages
 
 `aria2`, `brave`, `bun`, `codeforge`,
-`fluxdown`, `foliate`, `hydra`, `luciole`, `mcontrolcenter`, `nordvpn`, `opencode`, `pdfcraft`,
+`fluxdown`, `hydra`, `luciole`, `mcontrolcenter`, `nordvpn`, `opencode`, `pdfcraft`,
 `rclone`, `restic`, `sonora`, `sublime`, `tern`, `umbriel`, `hakone`, `zed-editor`, `zjstatus`.
 
 `nix build .#all` excludes Hakone, Luciole and Umbriel to avoid lengthy source builds in CI.
