@@ -63,14 +63,6 @@ packages:
       args: [--version]
       expectedOutput: '{version}'
 
-  fluxdown:
-    source: github-tag
-    repo: zerx-lab/FluxDown
-    file: pkgs/fluxdown/source.json
-    tagPrefix: v
-    version:
-      source: tag
-
   vela-player:
     source: github-tag
     repo: stanotermans/vlcmediaplayerv2

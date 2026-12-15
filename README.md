@@ -14,11 +14,11 @@ Replace `rclone` with any package below.
 ## Packages
 
 `aria2`, `brave`, `bun`, `codeforge`,
-`fluxdown`, `hydra`, `luciole`, `mcontrolcenter`, `nordvpn`, `opencode`, `pdfcraft`,
+`hydra`, `luciole`, `mcontrolcenter`, `nordvpn`, `opencode`, `pdfcraft`,
 `rclone`, `restic`, `sonora`, `sublime`, `tern`, `umbriel`, `vela-player`, `zed-editor`, `zjstatus`.
 
-`nix build .#all` excludes FluxDown, Luciole, Umbriel and Vela Player to avoid lengthy source builds in CI.
-Build them explicitly with `nix build .#fluxdown`, `nix build .#luciole`, `nix build .#umbriel` or `nix build .#vela-player`.
+`nix build .#all` excludes Luciole, Umbriel and Vela Player to avoid lengthy source builds in CI.
+Build them explicitly with `nix build .#luciole`, `nix build .#umbriel` or `nix build .#vela-player`.
 
 ## Rclone modules
 

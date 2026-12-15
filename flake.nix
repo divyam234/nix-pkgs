@@ -3,11 +3,6 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    crane.url = "github:ipetkov/crane";
-    rust-overlay = {
-      url = "github:oxalica/rust-overlay";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
     luciole = {
       url = "github:noctalia-dev/luciole/v1.2.0";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -26,8 +21,6 @@
     {
       self,
       nixpkgs,
-      crane,
-      rust-overlay,
       home-manager,
       luciole,
       umbriel,
@@ -43,16 +36,9 @@
     {
       overlays.default =
         final: prev:
-        let
-          rustPkgs = import nixpkgs {
-            system = final.stdenv.hostPlatform.system;
-            overlays = [ (import rust-overlay) ];
-          };
-          rustToolchain = rustPkgs.rust-bin.stable.latest.default;
-        in
         (import ./pkgs {
           pkgs = final;
-          inherit prev crane rustToolchain;
+          inherit prev;
         })
         // {
           luciole = final.callPackage "${luciole}/nix/package.nix" {
@@ -110,13 +96,11 @@
             overlays = [ self.overlays.default ];
           };
           customPackages = self.overlays.default pkgs prev;
-          # Both Tern variants install bin/tern. FluxDown and Vela Player are
-          # excluded from the aggregate check build because they are full
-          # source builds.
+          # Both Tern variants install bin/tern. Vela Player is excluded from
+          # the aggregate check build because it is a full source build.
           packageNames = builtins.filter (
             name:
             !(builtins.elem name [
-              "fluxdown"
               "luciole"
               "tern-headless"
               "umbriel"
