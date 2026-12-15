@@ -176,9 +176,7 @@ def find_variant(data, site_name, variants):
         raw = match.group(name)
         # Backref-only captures (e.g. a 1-byte stack slot) are kept raw;
         # validators only ever look at 4-byte struct displacements.
-        captures[name] = (
-            struct.unpack("<I", raw)[0] if len(raw) == 4 else raw
-        )
+        captures[name] = struct.unpack("<I", raw)[0] if len(raw) == 4 else raw
     if candidate["validate"] is not None:
         try:
             candidate["validate"](captures)
@@ -212,7 +210,7 @@ def patch_binary(path):
             entry = candidate["entry"]
             # The pattern pins these bytes exactly, so this can only fail
             # if the file changed under us.
-            edits.append((at, bytes(data[at:at + len(entry)]), entry))
+            edits.append((at, bytes(data[at : at + len(entry)]), entry))
 
     # All checks passed; apply.
     for target, old, new in edits:
@@ -221,7 +219,7 @@ def patch_binary(path):
                 raise RuntimeError(f"byte changed under us at {target:#x}")
             data[target] = new
         else:
-            data[target:target + len(old)] = new
+            data[target : target + len(old)] = new
 
     Path(path).write_bytes(data)
     return edits

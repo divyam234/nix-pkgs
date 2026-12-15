@@ -114,6 +114,25 @@ packages:
     repo: divyam234/nix-pkgs
     file: pkgs/ida-pro/source.json
     tagPrefix: ida-pro-
+    publish:
+      source:
+        type: hexrays
+        url: https://hexrays.su/
+      build:
+        type: installer
+        strategy: native
+        dependencies: [aria2]
+        installers:
+          x86_64-linux: x64linux
+          aarch64-linux: armlinux
+      archive:
+        root: ida-pro-{version}
+        required: [ida, idat, libida.so, libida32.so, idapro.hexlic]
+      release:
+        title: IDA Pro {version}
+        notes: IDA Pro {version} (published {date}) — Nix package
+      update:
+        build: false
     release:
       source: list
       includePrereleases: true
@@ -229,6 +248,10 @@ packages:
           - {from: MANUAL.txt, to: README.txt}
           - {from: MANUAL.html, to: README.html}
           - {from: rclone.1, to: rclone.1}
+      release:
+        title: rclone {version}
+      update:
+        build: true
     release:
       source: list
       includePrereleases: true
@@ -278,6 +301,10 @@ packages:
           - {from: assets/icon.svg, to: share/icons/hicolor/scalable/apps/nordvpn.svg}
         glob:
           - {from: 'assets/tray-*.svg', to: share/icons/hicolor/scalable/apps, prefix: nordvpn-}
+      release:
+        title: NordVPN {version}
+      update:
+        build: true
     release:
       source: list
       includePrereleases: true
@@ -294,6 +321,23 @@ packages:
     repo: divyam234/nix-pkgs
     file: pkgs/tern/source.json
     tagPrefix: tern-v
+    publish:
+      source:
+        type: stencil
+        url: https://build.stencil.so
+        product: tern
+        secret: STENCIL_COOKIE
+        arches:
+          x86_64-linux: x86_64
+          aarch64-linux: arm64
+      build:
+        type: import
+        strategy: cross
+      archive:
+        root: tern
+        required: [tern]
+      update:
+        build: true
     release:
       source: list
       includePrereleases: true

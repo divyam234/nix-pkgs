@@ -15,6 +15,8 @@ import yaml
 
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+
+
 @dataclass
 class PackageUpdate:
     name: str
@@ -43,7 +45,9 @@ def run_json(command):
     try:
         return json.loads(result.stdout)
     except json.JSONDecodeError as error:
-        raise RuntimeError(f"command returned invalid JSON: {' '.join(command)}") from error
+        raise RuntimeError(
+            f"command returned invalid JSON: {' '.join(command)}"
+        ) from error
 
 
 def run_command(command, *, capture=False):
@@ -65,14 +69,22 @@ def run_command(command, *, capture=False):
 
 
 def run_gh_releases(repo):
-    pages = run_json([
-        "gh", "api", "--paginate", "--slurp", f"repos/{repo}/releases?per_page=100",
-    ])
+    pages = run_json(
+        [
+            "gh",
+            "api",
+            "--paginate",
+            "--slurp",
+            f"repos/{repo}/releases?per_page=100",
+        ]
+    )
     return [release for page in pages for release in page]
 
 
 def run_gh_release_assets(repo, release_id):
-    return run_json(["gh", "api", f"repos/{repo}/releases/{release_id}/assets?per_page=100"])
+    return run_json(
+        ["gh", "api", f"repos/{repo}/releases/{release_id}/assets?per_page=100"]
+    )
 
 
 def load_release_assets(release, config):
@@ -110,7 +122,9 @@ def run_npm_latest(package):
         with urllib.request.urlopen(request, timeout=30) as response:
             data = json.load(response)
     except Exception as error:
-        raise RuntimeError(f"could not fetch npm metadata for {package}: {error}") from error
+        raise RuntimeError(
+            f"could not fetch npm metadata for {package}: {error}"
+        ) from error
     if not isinstance(data, dict) or "version" not in data:
         raise RuntimeError(f"npm metadata for {package} has no version field")
     return data
@@ -149,7 +163,9 @@ pkgs.fetchFromGitHub {{
     output = f"{result.stdout}\n{result.stderr}"
     match = re.search(r"got:\s+(sha256-[A-Za-z0-9+/=]+)", output)
     if not match:
-        raise RuntimeError(f"could not prefetch source hash for {repo}@{rev}\n{output.strip()}")
+        raise RuntimeError(
+            f"could not prefetch source hash for {repo}@{rev}\n{output.strip()}"
+        )
     return match.group(1)
 
 
@@ -163,6 +179,7 @@ def load_manifest(path):
 
 def render_metadata(metadata):
     return json.dumps(metadata, indent=2) + "\n"
+
 
 def github_head_version(current, commit, config):
     version_cfg = config.get("version", {})
@@ -178,7 +195,9 @@ def resolve_asset_name(assets_index, asset_spec, version):
         asset_spec = {"name": asset_spec}
 
     if not isinstance(asset_spec, dict):
-        raise RuntimeError("asset spec must be a string or an object with 'name' or 'pattern'")
+        raise RuntimeError(
+            "asset spec must be a string or an object with 'name' or 'pattern'"
+        )
 
     if "name" in asset_spec:
         name = asset_spec["name"].format(version=version)
@@ -269,7 +288,9 @@ def select_release(releases, config):
             continue
         if tag_regex and not tag_regex.fullmatch(release.get("tag_name", "")):
             continue
-        if config.get("version", {}).get("requireSemver") and not parse_semver(release_version(release, config)):
+        if config.get("version", {}).get("requireSemver") and not parse_semver(
+            release_version(release, config)
+        ):
             continue
         release = load_release_assets(release, config)
         if not release_has_configured_assets(release, config):
@@ -277,12 +298,16 @@ def select_release(releases, config):
         candidates.append(release)
 
     if not candidates:
-        raise RuntimeError("no release matched the configured release policy and assets")
+        raise RuntimeError(
+            "no release matched the configured release policy and assets"
+        )
 
     if sort_by == "publishedAt":
         return max(
             candidates,
-            key=lambda release: release.get("published_at") or release.get("created_at") or "",
+            key=lambda release: (
+                release.get("published_at") or release.get("created_at") or ""
+            ),
         )
     if sort_by != "semver":
         raise RuntimeError(f"unknown release sort order: {sort_by}")
@@ -297,7 +322,12 @@ def select_release(releases, config):
     if versioned:
         return max(versioned, key=lambda item: item[0])[1]
 
-    return max(candidates, key=lambda release: release.get("published_at") or release.get("created_at") or "")
+    return max(
+        candidates,
+        key=lambda release: (
+            release.get("published_at") or release.get("created_at") or ""
+        ),
+    )
 
 
 def prepare_npm_update(repo_root, package_name, config):
@@ -336,10 +366,13 @@ def prepare_npm_update(repo_root, package_name, config):
             "url": asset_url,
         }
 
-    metadata.update(version=new_version, sources={
-        system: {"asset": source["asset"], "hash": source["hash"]}
-        for system, source in updates.items()
-    })
+    metadata.update(
+        version=new_version,
+        sources={
+            system: {"asset": source["asset"], "hash": source["hash"]}
+            for system, source in updates.items()
+        },
+    )
     updated_text = render_metadata(metadata)
 
     return PackageUpdate(
@@ -397,9 +430,13 @@ def prepare_update(repo_root, package_name, config):
             continue
         asset_name = resolve_asset_name(release_assets, asset_spec, new_version)
         if asset_name in used_assets and not config.get("allowSharedAsset", False):
-            raise RuntimeError(f"asset {asset_name} was selected for more than one platform")
+            raise RuntimeError(
+                f"asset {asset_name} was selected for more than one platform"
+            )
         used_assets.add(asset_name)
-        asset_url = release_assets[asset_name].get("browser_download_url") or release_assets[asset_name].get("url")
+        asset_url = release_assets[asset_name].get(
+            "browser_download_url"
+        ) or release_assets[asset_name].get("url")
         if not asset_url:
             raise RuntimeError(f"release asset {asset_name} has no download URL")
         updates[system] = {
@@ -436,7 +473,9 @@ def prepare_github_release_flake_update(repo_root, package_name, config):
     pattern = flake_release_pattern(config["input"], config["repo"])
     matches = list(pattern.finditer(package_text))
     if len(matches) != 1:
-        raise RuntimeError(f"expected exactly one release URL for input {config['input']}")
+        raise RuntimeError(
+            f"expected exactly one release URL for input {config['input']}"
+        )
     old_tag = matches[0].group(2)
     old_version = release_version({"tag_name": old_tag}, config)
     release = select_release(run_gh_selected_releases(config), config)
@@ -444,20 +483,26 @@ def prepare_github_release_flake_update(repo_root, package_name, config):
     new_version = release_version(release, config)
     old_semver, new_semver = parse_semver(old_version), parse_semver(new_version)
     if old_semver and new_semver and new_semver < old_semver:
-        raise RuntimeError(f"refusing to downgrade {package_name} from {old_version} to {new_version}")
+        raise RuntimeError(
+            f"refusing to downgrade {package_name} from {old_version} to {new_version}"
+        )
     if not re.fullmatch(r"[A-Za-z0-9._+-]+", tag):
         raise RuntimeError(f"unsupported release tag: {tag}")
-    updated_text = pattern.sub(lambda match: match.group(1) + tag + match.group(3), package_text)
+    updated_text = pattern.sub(
+        lambda match: match.group(1) + tag + match.group(3), package_text
+    )
     return PackageUpdate(
         name=package_name,
         file=package_file,
         old_version=old_version,
         new_version=new_version,
         tag=tag,
-        sources={"flake": {
-            "input": config["input"],
-            "repo": config["repo"],
-        }},
+        sources={
+            "flake": {
+                "input": config["input"],
+                "repo": config["repo"],
+            }
+        },
         changed=updated_text != package_text,
         text=updated_text,
     )
@@ -518,7 +563,9 @@ def verify_update(update):
         return problems
     if "flake" in update.sources:
         source = update.sources["flake"]
-        match = flake_release_pattern(source["input"], source["repo"]).search(current_text)
+        match = flake_release_pattern(source["input"], source["repo"]).search(
+            current_text
+        )
         if match is None or match.group(2) != update.tag:
             problems.append(f"flake input release tag does not match {update.tag}")
         return problems
@@ -544,7 +591,6 @@ def run_smoke_test(package_name, config, version):
     return output
 
 
-
 def regenerate_schema(package_name, config):
     schema = config.get("generatedSchema")
     if not schema:
@@ -556,14 +602,16 @@ def regenerate_schema(package_name, config):
     with tempfile.TemporaryDirectory(prefix=f"{package_name}-schema-") as temp_dir:
         result_path = Path(temp_dir) / "result"
         run_command(["nix", "build", f".#{package_name}", "-o", str(result_path)])
-        run_command([
-            sys.executable,
-            str(script),
-            "--rclone",
-            str(result_path / executable),
-            "--output",
-            str(output),
-        ])
+        run_command(
+            [
+                sys.executable,
+                str(script),
+                "--rclone",
+                str(result_path / executable),
+                "--output",
+                str(output),
+            ]
+        )
     return output
 
 
@@ -581,34 +629,40 @@ def render_report(updates, validation):
         lines.extend(["No package updates were found.", ""])
     for update in changed:
         if "flake" in update.sources:
-            lines.extend([
-                f"## {update.name}: {update.old_version} → {update.new_version}",
-                "",
-                f"Flake input: `{update.sources['flake']['input']}`",
-                f"Release tag: `{update.tag}`",
-                "",
-            ])
+            lines.extend(
+                [
+                    f"## {update.name}: {update.old_version} → {update.new_version}",
+                    "",
+                    f"Flake input: `{update.sources['flake']['input']}`",
+                    f"Release tag: `{update.tag}`",
+                    "",
+                ]
+            )
             continue
         if "source" in update.sources:
             source = update.sources["source"]
-            lines.extend([
-                f"## {update.name}: {update.old_version} → {update.new_version}",
-                "",
-                f"Source revision: `{source['oldRev']}` → `{source['rev']}`",
-                "",
-                f"Source hash: `{source['hash']}`",
-                "",
-            ])
+            lines.extend(
+                [
+                    f"## {update.name}: {update.old_version} → {update.new_version}",
+                    "",
+                    f"Source revision: `{source['oldRev']}` → `{source['rev']}`",
+                    "",
+                    f"Source hash: `{source['hash']}`",
+                    "",
+                ]
+            )
             continue
 
-        lines.extend([
-            f"## {update.name}: {update.old_version} → {update.new_version}",
-            "",
-            f"Release tag: `{update.tag}`",
-            "",
-            "| Platform | Asset | Hash |",
-            "| --- | --- | --- |",
-        ])
+        lines.extend(
+            [
+                f"## {update.name}: {update.old_version} → {update.new_version}",
+                "",
+                f"Release tag: `{update.tag}`",
+                "",
+                "| Platform | Asset | Hash |",
+                "| --- | --- | --- |",
+            ]
+        )
         for system, source in update.sources.items():
             lines.append(f"| `{system}` | `{source['asset']}` | `{source['hash']}` |")
         lines.append("")
@@ -621,17 +675,37 @@ def render_report(updates, validation):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Update package versions/hashes from GitHub releases")
+    parser = argparse.ArgumentParser(
+        description="Update package versions/hashes from GitHub releases"
+    )
     parser.add_argument("manifest", nargs="?", default="updates.yml", type=Path)
     parser.add_argument("packages", nargs="*", help="Optional package names to update")
-    parser.add_argument("--dry-run", action="store_true", help="Resolve updates without editing files")
-    parser.add_argument("--verify", action="store_true", help="Verify current files against selected releases")
-    parser.add_argument("--check", action="store_true", help="Run `nix flake check` after updating")
-    parser.add_argument("--build", action="store_true", help="Build each changed package")
-    parser.add_argument("--smoke-test", action="store_true", help="Run configured smoke tests after builds")
+    parser.add_argument(
+        "--dry-run", action="store_true", help="Resolve updates without editing files"
+    )
+    parser.add_argument(
+        "--verify",
+        action="store_true",
+        help="Verify current files against selected releases",
+    )
+    parser.add_argument(
+        "--check", action="store_true", help="Run `nix flake check` after updating"
+    )
+    parser.add_argument(
+        "--build", action="store_true", help="Build each changed package"
+    )
+    parser.add_argument(
+        "--smoke-test",
+        action="store_true",
+        help="Run configured smoke tests after builds",
+    )
     parser.add_argument("--report", type=Path, help="Write a Markdown update report")
-    parser.add_argument("--json", action="store_true", help="Print machine-readable update data")
-    parser.add_argument("--jobs", type=int, default=4, help="Package updates to resolve in parallel")
+    parser.add_argument(
+        "--json", action="store_true", help="Print machine-readable update data"
+    )
+    parser.add_argument(
+        "--jobs", type=int, default=4, help="Package updates to resolve in parallel"
+    )
     args = parser.parse_args()
 
     repo_root = REPO_ROOT
@@ -643,22 +717,30 @@ def main():
 
     jobs = max(1, min(args.jobs, len(selected)))
     if jobs == 1:
-        updates = [prepare_named_update(repo_root, package_configs, name) for name in selected]
+        updates = [
+            prepare_named_update(repo_root, package_configs, name) for name in selected
+        ]
     else:
         with ThreadPoolExecutor(max_workers=jobs) as executor:
-            updates = list(executor.map(
-                lambda name: prepare_named_update(repo_root, package_configs, name),
-                selected,
-            ))
+            updates = list(
+                executor.map(
+                    lambda name: prepare_named_update(repo_root, package_configs, name),
+                    selected,
+                )
+            )
     validation = []
 
     if args.verify:
         failures = []
         for update in updates:
-            failures.extend(f"{update.name}: {problem}" for problem in verify_update(update))
+            failures.extend(
+                f"{update.name}: {problem}" for problem in verify_update(update)
+            )
         if failures:
             raise RuntimeError("verification failed:\n" + "\n".join(failures))
-        validation.append("Current versions, assets, and hashes match selected releases")
+        validation.append(
+            "Current versions, assets, and hashes match selected releases"
+        )
     elif not args.dry_run:
         for update in updates:
             if update.changed:
@@ -669,13 +751,17 @@ def main():
     if not args.dry_run and not args.verify:
         for update in changed:
             if "flake" in update.sources:
-                run_command(["nix", "flake", "update", update.sources["flake"]["input"]])
+                run_command(
+                    ["nix", "flake", "update", update.sources["flake"]["input"]]
+                )
 
     if not args.dry_run:
         for update in changed:
             generated = regenerate_schema(update.name, package_configs[update.name])
             if generated is not None:
-                validation.append(f"Regenerated schema: `{generated.relative_to(repo_root)}`")
+                validation.append(
+                    f"Regenerated schema: `{generated.relative_to(repo_root)}`"
+                )
 
     if args.check and not args.dry_run:
         run_command(["nix", "flake", "check"])
@@ -686,7 +772,9 @@ def main():
             run_command(["nix", "build", f".#{update.name}"])
             validation.append(f"`nix build .#{update.name}` passed")
             if args.smoke_test:
-                output = run_smoke_test(update.name, package_configs[update.name], update.new_version)
+                output = run_smoke_test(
+                    update.name, package_configs[update.name], update.new_version
+                )
                 if output is not None:
                     validation.append(f"Smoke test for `{update.name}` passed")
 
@@ -695,23 +783,32 @@ def main():
         report_path.write_text(render_report(updates, validation))
 
     if args.json:
-        print(json.dumps([
-            {
-                "name": update.name,
-                "oldVersion": update.old_version,
-                "newVersion": update.new_version,
-                "tag": update.tag,
-                "changed": update.changed,
-                "sources": update.sources,
-            }
-            for update in updates
-        ], indent=2))
+        print(
+            json.dumps(
+                [
+                    {
+                        "name": update.name,
+                        "oldVersion": update.old_version,
+                        "newVersion": update.new_version,
+                        "tag": update.tag,
+                        "changed": update.changed,
+                        "sources": update.sources,
+                    }
+                    for update in updates
+                ],
+                indent=2,
+            )
+        )
     else:
         for update in updates:
             status = "update available" if update.changed else "current"
-            print(f"{update.name}: {update.old_version} -> {update.new_version} ({status})")
+            print(
+                f"{update.name}: {update.old_version} -> {update.new_version} ({status})"
+            )
             if "flake" in update.sources:
-                print(f"  flake input: {update.sources['flake']['input']} ({update.tag})")
+                print(
+                    f"  flake input: {update.sources['flake']['input']} ({update.tag})"
+                )
                 continue
             if "source" in update.sources:
                 source = update.sources["source"]

@@ -94,5 +94,8 @@ Validation remains opt-in:
 `--build` builds changed packages, including VLC if it changed. To validate only
 selected packages, invoke `scripts/update-releases.py` directly with their names.
 
-NordVPN and rclone publishing workflows run daily. Manual runs support `force`
-to rebuild existing releases; scheduled runs always use `force: false`.
+`publish.yml` drives all shared publishers (rclone, NordVPN, IDA Pro, and Tern)
+from the `publish:` schema in `updates.yml`. Each package keeps its own schedule,
+and manual runs support `package`, `version`, `magnet`, `build_only`, and
+`force` inputs. Scheduled runs always use `force: false`. Published releases are
+verified before upload, then the package pin is updated through the updater.

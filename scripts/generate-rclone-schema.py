@@ -36,7 +36,6 @@ def run_text(rclone: str, *args: str) -> str:
     return result.stdout
 
 
-
 def nix_safe(value):
     """Make JSON values safe for Nix's signed 64-bit integer parser."""
     if isinstance(value, dict):
@@ -46,7 +45,6 @@ def nix_safe(value):
     if isinstance(value, int) and not (-(2**63) <= value <= 2**63 - 1):
         return str(value)
     return value
-
 
 
 def enum_values(option: dict) -> list[str] | None:
@@ -63,14 +61,23 @@ def enum_values(option: dict) -> list[str] | None:
     return None
 
 
-def normalize_option(option: dict, *, cli_name: str, source: str, group: str | None = None, backend: str | None = None) -> dict:
+def normalize_option(
+    option: dict,
+    *,
+    cli_name: str,
+    source: str,
+    group: str | None = None,
+    backend: str | None = None,
+) -> dict:
     out = {
         "name": option.get("Name", cli_name),
         "cliName": cli_name,
         "type": option.get("Type", "string"),
         "help": option.get("Help", ""),
         "required": bool(option.get("Required", False)),
-        "sensitive": bool(option.get("Sensitive", False) or option.get("IsPassword", False)),
+        "sensitive": bool(
+            option.get("Sensitive", False) or option.get("IsPassword", False)
+        ),
         "advanced": bool(option.get("Advanced", False)),
         "source": source,
     }
@@ -102,7 +109,9 @@ def main() -> int:
         raise RuntimeError("could not determine rclone version")
 
     option_blocks = run_json(args.rclone, "rc", "--loopback", "options/info")
-    providers_raw = run_json(args.rclone, "rc", "--loopback", "config/providers")["providers"]
+    providers_raw = run_json(args.rclone, "rc", "--loopback", "config/providers")[
+        "providers"
+    ]
     flags: dict[str, dict] = {}
 
     # Typed global/feature option blocks.
@@ -111,7 +120,11 @@ def main() -> int:
             name = option["Name"]
             # NoPrefix options are exposed exactly as named. Other option blocks
             # generally use a group prefix on the CLI.
-            cli_name = name if option.get("NoPrefix", False) or group == "main" else f"{group}-{name}"
+            cli_name = (
+                name
+                if option.get("NoPrefix", False) or group == "main"
+                else f"{group}-{name}"
+            )
             cli_name = cli_name.replace("_", "-")
             flags[cli_name] = normalize_option(
                 option, cli_name=cli_name, source="options/info", group=group
@@ -151,7 +164,11 @@ def main() -> int:
         name = match.group("name")
         raw_type = (match.group("type") or "").strip()
         help_text = match.group("help").strip()
-        help_enum = raw_type.split("|") if "|" in raw_type and re.fullmatch(r"[^|\\s]+(?:\\|[^|\\s]+)+", raw_type) else None
+        help_enum = (
+            raw_type.split("|")
+            if "|" in raw_type and re.fullmatch(r"[^|\\s]+(?:\\|[^|\\s]+)+", raw_type)
+            else None
+        )
         if name in flags:
             flags[name]["help"] = flags[name].get("help") or help_text
             flags[name]["helpType"] = raw_type or None
@@ -180,7 +197,9 @@ def main() -> int:
     }
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(nix_safe(schema), indent=2, sort_keys=True) + "\n")
+    args.output.write_text(
+        json.dumps(nix_safe(schema), indent=2, sort_keys=True) + "\n"
+    )
     print(
         f"generated {args.output}: {len(schema['flags'])} flags, "
         f"{len(providers)} providers, {len(option_blocks)} option blocks"
