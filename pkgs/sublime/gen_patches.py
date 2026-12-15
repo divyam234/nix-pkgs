@@ -69,6 +69,7 @@ def log(msg: str) -> None:
 # binary helpers
 # --------------------------------------------------------------------------
 
+
 def exec_delta(data: bytes) -> int:
     """File-offset -> vaddr delta for the executable PT_LOAD segment."""
     e_phoff = struct.unpack_from("<Q", data, 0x20)[0]
@@ -138,7 +139,10 @@ def fixed_count(masked: list) -> int:
 def callers_of(blob: bytes, target: int) -> list[int]:
     hits = []
     for i in range(len(blob) - 5):
-        if blob[i] == 0xE8 and struct.unpack_from("<i", blob, i + 1)[0] + i + 5 == target:
+        if (
+            blob[i] == 0xE8
+            and struct.unpack_from("<i", blob, i + 1)[0] + i + 5 == target
+        ):
             hits.append(i)
     return hits
 
@@ -146,6 +150,7 @@ def callers_of(blob: bytes, target: int) -> list[int]:
 # --------------------------------------------------------------------------
 # radare2 backend (r2pipe primary, r2 CLI fallback)
 # --------------------------------------------------------------------------
+
 
 class R2:
     def __init__(self, path: str):
@@ -185,9 +190,22 @@ class R2:
                 return int(info[0]["size"]) if info else None
             if self.mode == "cli":
                 p = subprocess.run(
-                    ["r2", "-q", "-a", "x86", "-b", "64", "-e", "scr.color=0",
-                     "-c", f"s 0x{vaddr:x}; af; afij", self.path],
-                    capture_output=True, text=True, timeout=300,
+                    [
+                        "r2",
+                        "-q",
+                        "-a",
+                        "x86",
+                        "-b",
+                        "64",
+                        "-e",
+                        "scr.color=0",
+                        "-c",
+                        f"s 0x{vaddr:x}; af; afij",
+                        self.path,
+                    ],
+                    capture_output=True,
+                    text=True,
+                    timeout=300,
                 )
                 info = json.loads(p.stdout.strip().splitlines()[-1])
                 return int(info[0]["size"]) if info else None
@@ -206,6 +224,7 @@ class R2:
 # --------------------------------------------------------------------------
 # locating
 # --------------------------------------------------------------------------
+
 
 def locate_anchor(blob: bytes, body_hex: str) -> tuple[int | None, str]:
     body = bytes.fromhex(body_hex)
@@ -241,7 +260,7 @@ def prefix_best(blob: bytes, at: int, ref_body: bytes, length: int = 32) -> floa
     ref = ref_body[:length]
     best = 0.0
     for shift in (0, 4, 8):
-        seg = blob[at + shift:at + shift + length]
+        seg = blob[at + shift : at + shift + length]
         if len(seg) < length:
             continue
         masked = mask_bytes(ref)
@@ -266,7 +285,7 @@ def chunk_runs(blob: bytes, body: bytes) -> list[tuple[int, int, int]]:
     """
     matches: list[tuple[int, int]] = []  # (chunk_off, hit)
     for off in range(0, len(body) - CHUNK, CHUNK):
-        masked = mask_bytes(body[off:off + CHUNK])
+        masked = mask_bytes(body[off : off + CHUNK])
         if fixed_count(masked) < 20:
             continue
         for h in find_all(blob, masked, cap=4):
@@ -309,7 +328,7 @@ def locate_entry(blob: bytes, spec: dict, r2: R2, delta: int) -> tuple[int, list
 
     support: dict[int, list[str]] = {}
     for start, length in ENTRY_WINDOWS:
-        masked = mask_bytes(body[start:start + length])
+        masked = mask_bytes(body[start : start + length])
         if fixed_count(masked) < 40:
             continue
         for h in find_all(blob, masked, cap=6):
@@ -322,19 +341,26 @@ def locate_entry(blob: bytes, spec: dict, r2: R2, delta: int) -> tuple[int, list
             consensus = winners[0]
             ev.append(f"consensus 0x{consensus:08x}: {' | '.join(support[consensus])}")
         else:
-            raise SystemExit(f"{name}: ambiguous windows: " +
-                             ", ".join(f"0x{e:08x}" for e in winners))
+            raise SystemExit(
+                f"{name}: ambiguous windows: "
+                + ", ".join(f"0x{e:08x}" for e in winners)
+            )
 
     runs = chunk_runs(blob, body)
-    ev.append(f"chunks: {len(runs)} run(s) " +
-              ", ".join(f"off+{s}/base=0x{b:08x}/x{n}" for s, b, n in runs)
-              if runs else "chunks: no runs")
+    ev.append(
+        f"chunks: {len(runs)} run(s) "
+        + ", ".join(f"off+{s}/base=0x{b:08x}/x{n}" for s, b, n in runs)
+        if runs
+        else "chunks: no runs"
+    )
 
     def probe(e: int) -> str:
         size = r2.func_size(e + delta) if r2.mode != "unavailable" else None
         bound = prev_is_boundary(blob, e)
-        return (f"0x{e:08x} {bound or 'prev=?'} "
-                f"r2size={size} first4={blob[e:e + 4].hex()}")
+        return (
+            f"0x{e:08x} {bound or 'prev=?'} "
+            f"r2size={size} first4={blob[e : e + 4].hex()}"
+        )
 
     # 1. consensus entry already at a boundary -> done
     if consensus is not None and prev_is_boundary(blob, consensus):
@@ -365,11 +391,13 @@ def locate_entry(blob: bytes, spec: dict, r2: R2, delta: int) -> tuple[int, list
                 continue
             scanned += 1
             size = r2.func_size(e + delta) if r2.mode != "unavailable" else None
-            if blob[e:e + 4] == ref_first4 and size_ok(size, ref_size):
+            if blob[e : e + 4] == ref_first4 and size_ok(size, ref_size):
                 ev.append(f"fwdscan run+{start_off} " + probe(e) + " shape=YES")
                 return e, ev + [f"=> chose 0x{e:08x}"]
-        ev.append(f"forward scan run+{start_off} base=0x{base:08x}: "
-                  f"{scanned} boundary positions, no entry shape")
+        ev.append(
+            f"forward scan run+{start_off} base=0x{base:08x}: "
+            f"{scanned} boundary positions, no entry shape"
+        )
         for e in range(base, min(base + 65, len(blob) - 8)):
             if not prev_is_boundary(blob, e):
                 continue
@@ -398,7 +426,9 @@ def context_score(blob: bytes, at_call: int, before_hex: str, after_hex: str) ->
     return fixed / total if total else 0.0
 
 
-def locate_nops(blob: bytes, anchor: int, nop_specs: list[dict]) -> tuple[dict[str, int], list[str]]:
+def locate_nops(
+    blob: bytes, anchor: int, nop_specs: list[dict]
+) -> tuple[dict[str, int], list[str]]:
     """Locate nop-call sites; verify each resolves to the anchor entry."""
     report: list[str] = []
     found: dict[str, int] = {}
@@ -406,7 +436,10 @@ def locate_nops(blob: bytes, anchor: int, nop_specs: list[dict]) -> tuple[dict[s
     report.append(f"anchor 0x{anchor:08x} has {len(callers)} callers")
     for spec in nop_specs:
         name = spec["name"]
-        before, after = bytes.fromhex(spec["context_before"]), bytes.fromhex(spec["context_after"])
+        before, after = (
+            bytes.fromhex(spec["context_before"]),
+            bytes.fromhex(spec["context_after"]),
+        )
         hit = None
         for pre, post in NOP_WINDOWS:
             # e8 opcode stays fixed; mask_bytes wildcards only its rel32.
@@ -419,13 +452,22 @@ def locate_nops(blob: bytes, anchor: int, nop_specs: list[dict]) -> tuple[dict[s
                 break
         if hit is None:
             scored = sorted(
-                ((context_score(blob, c, spec["context_before"], spec["context_after"]), c)
-                 for c in callers),
+                (
+                    (
+                        context_score(
+                            blob, c, spec["context_before"], spec["context_after"]
+                        ),
+                        c,
+                    )
+                    for c in callers
+                ),
                 reverse=True,
             )
             top = scored[:4]
-            log(f"[nop:{name}] fallback scores " +
-                ", ".join(f"0x{c:08x}={s:.3f}" for s, c in top))
+            log(
+                f"[nop:{name}] fallback scores "
+                + ", ".join(f"0x{c:08x}={s:.3f}" for s, c in top)
+            )
             report.append(f"{name}: fallback, best 0x{top[0][1]:08x}={top[0][0]:.3f}")
             if top and top[0][0] >= 0.90 and top[0][1] not in found.values():
                 hit = top[0][1]
@@ -435,7 +477,8 @@ def locate_nops(blob: bytes, anchor: int, nop_specs: list[dict]) -> tuple[dict[s
         if hit + 5 + rel != anchor:
             raise SystemExit(
                 f"nop site {name} @0x{hit:08x} calls 0x{hit + 5 + rel:08x}, "
-                f"not anchor 0x{anchor:08x}")
+                f"not anchor 0x{anchor:08x}"
+            )
         report.append(f"{name}: 0x{hit:08x} calls anchor OK")
         found[name] = hit
     if len(set(found.values())) != len(found):
@@ -446,6 +489,7 @@ def locate_nops(blob: bytes, anchor: int, nop_specs: list[dict]) -> tuple[dict[s
 # --------------------------------------------------------------------------
 # tarball handling
 # --------------------------------------------------------------------------
+
 
 def fetch_tarball(url_or_path: str, version: str) -> tuple[bytes, str, str]:
     """Return (binary_bytes, sha256hex, sha256nix32)."""
@@ -473,6 +517,7 @@ def fetch_tarball(url_or_path: str, version: str) -> tuple[bytes, str, str]:
     for member_name in ("sublime_text/sublime_text", "./sublime_text/sublime_text"):
         try:
             import io
+
             with tarfile.open(fileobj=io.BytesIO(raw)) as tf:
                 m = tf.getmember(member_name)
                 with tf.extractfile(m) as f:
@@ -484,8 +529,19 @@ def fetch_tarball(url_or_path: str, version: str) -> tuple[bytes, str, str]:
 
 def nix32(hex_digest: str) -> str:
     out = subprocess.run(
-        ["nix", "hash", "convert", "--to", "nix32", "--hash-algo", "sha256", hex_digest],
-        capture_output=True, text=True, timeout=60,
+        [
+            "nix",
+            "hash",
+            "convert",
+            "--to",
+            "nix32",
+            "--hash-algo",
+            "sha256",
+            hex_digest,
+        ],
+        capture_output=True,
+        text=True,
+        timeout=60,
     )
     if out.returncode != 0:
         raise SystemExit(f"nix hash convert failed: {out.stderr.strip()}")
@@ -495,6 +551,7 @@ def nix32(hex_digest: str) -> str:
 # --------------------------------------------------------------------------
 # update command
 # --------------------------------------------------------------------------
+
 
 def _write_temp(blob: bytes, version: str) -> str:
     """Spill the binary to the cache dir so radare2 can open it by path."""
@@ -511,7 +568,9 @@ def cmd_update(args: argparse.Namespace) -> int:
     try:
         ref = db["versions"][args.ref_version]
     except KeyError:
-        raise SystemExit(f"no entry for ref version {args.ref_version} in {args.json_path}")
+        raise SystemExit(
+            f"no entry for ref version {args.ref_version} in {args.json_path}"
+        )
 
     blob, digest, url = fetch_tarball(args.tarball, args.new_version)
     delta = exec_delta(blob)
@@ -528,8 +587,9 @@ def cmd_update(args: argparse.Namespace) -> int:
 
         new_entry: dict = {
             "build": args.new_version,
-            "url": url if url.startswith("http") else
-                   f"https://download.sublimetext.com/sublime_text_build_{args.new_version}_x64.tar.xz",
+            "url": url
+            if url.startswith("http")
+            else f"https://download.sublimetext.com/sublime_text_build_{args.new_version}_x64.tar.xz",
             "sha256hex": digest,
             "sha256": nix32(digest),
             "based_on": f"retargeted from {args.ref_version} via gen_patches.py",
@@ -559,42 +619,53 @@ def cmd_update(args: argparse.Namespace) -> int:
         new_entry["validation"] = {
             "offset": f"{anchor:08x}",
             "func_size": vsize,
-            "body": blob[anchor:anchor + 220].hex(),
+            "body": blob[anchor : anchor + 220].hex(),
         }
-        new_entry["mapping"]["validation"] = [ref["validation"]["offset"], f"0x{anchor:x}"]
+        new_entry["mapping"]["validation"] = [
+            ref["validation"]["offset"],
+            f"0x{anchor:x}",
+        ]
         for spec in ref["patches"]:
             name = spec["name"]
             off = nop_hits[name] if spec["kind"] == "nop-call" else entry_hits[name]
             ln = spec["length"]
-            new_entry["mapping"][name] = [f"0x{int(spec['offset'], 16):x}", f"0x{off:x}"]
+            new_entry["mapping"][name] = [
+                f"0x{int(spec['offset'], 16):x}",
+                f"0x{off:x}",
+            ]
             new_spec = dict(spec)
             new_spec["offset"] = f"{off:08x}"
-            new_spec["original"] = blob[off:off + ln].hex()
+            new_spec["original"] = blob[off : off + ln].hex()
             new_spec["comment"] = (
                 f"retargeted from {args.ref_version} "
-                f"0x{int(spec['offset'], 16):x} -> 0x{off:x}")
+                f"0x{int(spec['offset'], 16):x} -> 0x{off:x}"
+            )
             if spec["kind"] == "nop-call":
-                new_spec["context_before"] = blob[off - 48:off].hex()
-                new_spec["context_after"] = blob[off + 5:off + 21].hex()
+                new_spec["context_before"] = blob[off - 48 : off].hex()
+                new_spec["context_after"] = blob[off + 5 : off + 21].hex()
             else:
-                new_spec["func_body"] = blob[off:off + 1024].hex()
+                new_spec["func_body"] = blob[off : off + 1024].hex()
                 new_spec["func_size"] = (
-                    r2.func_size(off + delta) if r2.mode != "unavailable" else None)
+                    r2.func_size(off + delta) if r2.mode != "unavailable" else None
+                )
             new_entry["patches"].append(new_spec)
 
         print("\n--- new entry ---")
         print(json.dumps(new_entry, indent=2))
         print("\n--- xxd lines ---")
         for p in new_entry["patches"]:
-            print(f"echo '{p['offset']}: {p['patched']}' | xxd -r - sublime_text   # {p['name']}")
+            print(
+                f"echo '{p['offset']}: {p['patched']}' | xxd -r - sublime_text   # {p['name']}"
+            )
         print("\n--- default.nix ---")
         print(f'    buildVersion = "{args.new_version}";')
-        print(f"      sha256 = \"{new_entry['sha256']}\";")
+        print(f'      sha256 = "{new_entry["sha256"]}";')
 
         if args.write:
             if args.new_version in db["versions"] and not args.force:
                 raise SystemExit(
-                    f"{args.new_version} already in {args.json_path} (use --force)")
+                    f"{args.new_version} already in {args.json_path} (use --force)"
+                )
             db["versions"][args.new_version] = new_entry
             with open(args.json_path, "w") as f:
                 json.dump(db, f, indent=2)
@@ -609,11 +680,15 @@ def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(description=__doc__)
     sub = ap.add_subparsers(dest="cmd", required=True)
     up = sub.add_parser("update", help="retarget patches to a new build")
-    up.add_argument("--ref-version", required=True, help="reference entry in patches.json")
+    up.add_argument(
+        "--ref-version", required=True, help="reference entry in patches.json"
+    )
     up.add_argument("--new-version", required=True, help="new build number")
     up.add_argument("--tarball", required=True, help="new tarball URL or local path")
     up.add_argument("--json-path", default=DEFAULT_JSON)
-    up.add_argument("--write", action="store_true", help="store new entry in patches.json")
+    up.add_argument(
+        "--write", action="store_true", help="store new entry in patches.json"
+    )
     up.add_argument("--force", action="store_true", help="overwrite existing entry")
     return ap
 

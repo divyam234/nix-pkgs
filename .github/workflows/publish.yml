@@ -38,6 +38,7 @@ jobs:
       matrix: ${{ steps.plan.outputs.matrix }}
       releases: ${{ steps.plan.outputs.releases }}
       pending: ${{ steps.plan.outputs.pending }}
+      sublime: ${{ steps.plan.outputs.sublime }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -66,6 +67,7 @@ jobs:
             echo "matrix=$(jq -c . <<< "$matrix")"
             echo "releases=$(jq -c '{include: [.include[] | {package, version}] | unique}' <<< "$matrix")"
             echo "pending=$(jq '.include | length > 0' <<< "$matrix")"
+            echo "sublime=$(jq '[.include[] | select(.package == "sublime")] | length > 0' <<< "$matrix")"
           } >> "$GITHUB_OUTPUT"
 
   build:
@@ -206,8 +208,9 @@ jobs:
             experimental-features = nix-command flakes
       - uses: astral-sh/setup-uv@v7
       - uses: actions/download-artifact@v8
+        if: needs.discover.outputs.sublime == 'true'
         with:
-          pattern: '*-assets'
+          pattern: 'sublime-assets'
           merge-multiple: true
           path: dist
       - name: Update published package metadata
