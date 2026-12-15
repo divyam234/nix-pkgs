@@ -110,10 +110,12 @@
             overlays = [ self.overlays.default ];
           };
           customPackages = self.overlays.default pkgs prev;
-          # Both Tern variants install bin/tern.
+          # Both Tern variants install bin/tern. FluxDown is excluded from the
+          # aggregate check build because it is a full Rust source build.
           packageNames = builtins.filter (
             name:
             !(builtins.elem name [
+              "fluxdown"
               "hakone"
               "luciole"
               "tern-headless"
