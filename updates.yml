@@ -189,6 +189,20 @@ packages:
       args: [--version]
       expectedOutput: '{version}'
 
+  sublime:
+    repo: divyam234/nix-pkgs
+    file: pkgs/sublime/default.nix
+    tagPrefix: sublime-
+    publish:
+      source:
+        type: sublime
+        url: https://www.sublimetext.com/updates/4/stable_update_check
+        download: https://download.sublimetext.com/sublime_text_build_{version}_x64.tar.xz
+      build:
+        type: updater
+      update:
+        build: false
+
   restic:
     repo: restic/restic
     file: pkgs/restic/source.json

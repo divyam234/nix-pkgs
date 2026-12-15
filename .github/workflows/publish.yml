@@ -93,22 +93,45 @@ jobs:
         with:
           go-version-file: source/go.mod
           cache-dependency-path: source/go.sum
+      - uses: cachix/install-nix-action@v32
+        if: matrix.source_type == 'sublime'
+        continue-on-error: true
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
       - uses: astral-sh/setup-uv@v7
       - name: Build and archive
         env:
           PACKAGE: ${{ matrix.package }}
           VERSION: ${{ matrix.version }}
           SYSTEMS: ${{ toJSON(matrix.systems) }}
+          SOURCE_TYPE: ${{ matrix.source_type }}
           MAGNET: ${{ matrix.magnet }}
           TORRENT: ${{ matrix.torrent }}
           DATE: ${{ matrix.date }}
           GH_TOKEN: ${{ github.token }}
           SOURCE_TOKEN: ${{ secrets.PAT_TOKEN }}
           STENCIL_COOKIE: ${{ secrets.STENCIL_COOKIE }}
-        run: >-
-          uv run --with pyyaml python -B scripts/publish-releases.py build
-          --repo "$GITHUB_REPOSITORY" --package "$PACKAGE" --version "$VERSION"
-          --systems "$SYSTEMS"
+        run: |
+          set -euo pipefail
+          args=(
+            --repo "$GITHUB_REPOSITORY"
+            --package "$PACKAGE"
+            --version "$VERSION"
+            --systems "$SYSTEMS"
+          )
+          if [[ "$SOURCE_TYPE" == "sublime" ]]; then
+            if ! nix shell nixpkgs#radare2 -c \
+              uv run --with pyyaml --with r2pipe python -B \
+              scripts/publish-releases.py build "${args[@]}"; then
+              mkdir -p dist
+              rm -f dist/default.nix dist/patches.json
+              echo "Sublime build command failed" > dist/sublime-update-failed
+              echo "::warning title=Sublime update skipped::Sublime build command failed"
+            fi
+          else
+            uv run --with pyyaml python -B scripts/publish-releases.py build "${args[@]}"
+          fi
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.artifact }}
@@ -182,6 +205,11 @@ jobs:
           extra_nix_config: |
             experimental-features = nix-command flakes
       - uses: astral-sh/setup-uv@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: '*-assets'
+          merge-multiple: true
+          path: dist
       - name: Update published package metadata
         env:
           GH_TOKEN: ${{ github.token }}
@@ -190,6 +218,27 @@ jobs:
           set -euo pipefail
           mapfile -t packages < <(jq -r '.include[].package' <<< "$RELEASES" | sort -u)
           for package in "${packages[@]}"; do
+            source_type=$(uv run --with pyyaml python - "$package" <<'PY'
+          import sys
+          import yaml
+
+          cfg = yaml.safe_load(open("updates.yml"))["packages"][sys.argv[1]]
+          print(cfg.get("publish", {}).get("source", {}).get("type", ""))
+          PY
+            )
+            if [[ "$source_type" == "sublime" ]]; then
+              if [[ -f dist/sublime-update-failed ]]; then
+                echo "::warning title=Sublime update skipped::$(cat dist/sublime-update-failed)"
+                continue
+              fi
+              if [[ ! -f dist/default.nix || ! -f dist/patches.json ]]; then
+                echo "::warning title=Sublime update skipped::missing update artifacts"
+                continue
+              fi
+              install -m644 dist/default.nix pkgs/sublime/default.nix
+              install -m644 dist/patches.json pkgs/sublime/patches.json
+              continue
+            fi
             build_flag=$(uv run --with pyyaml python - "$package" <<'PY'
           import sys
           import yaml

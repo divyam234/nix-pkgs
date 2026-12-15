@@ -710,7 +710,11 @@ def main():
 
     repo_root = REPO_ROOT
     package_configs = load_manifest(repo_root / args.manifest)
-    selected = args.packages or list(package_configs.keys())
+    selected = args.packages or [
+        name
+        for name, config in package_configs.items()
+        if config.get("publish", {}).get("source", {}).get("type") != "sublime"
+    ]
     missing = [name for name in selected if name not in package_configs]
     if missing:
         raise RuntimeError(f"unknown package(s) in manifest: {', '.join(missing)}")

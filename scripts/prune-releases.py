@@ -60,7 +60,9 @@ def main():
     manifest = yaml.safe_load((root / "updates.yml").read_text())["packages"]
     packages = {}
     for config in manifest.values():
-        if config.get("repo") != args.repo:
+        if config.get("repo") != args.repo or not config.get("file", "").endswith(
+            ".json"
+        ):
             continue
         prefix = config["tagPrefix"]
         if not prefix or prefix in packages:

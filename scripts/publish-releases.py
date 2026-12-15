@@ -75,11 +75,18 @@ def publishers(packages, selected, repo):
         source_type = source.get("type")
         if not re.fullmatch(r"[a-z0-9-]+", name) or cfg["repo"] != repo:
             raise ValueError("Invalid publishing name or destination")
-        if source_type not in {"github", "stencil", "hexrays"}:
+        if source_type not in {"github", "stencil", "hexrays", "sublime"}:
             raise ValueError(f"{name}: unsupported source")
-        if build.get("type") not in {"go", "command", "import", "installer"}:
+        if build.get("type") not in {"go", "command", "import", "installer", "updater"}:
             raise ValueError(f"{name}: unsupported build type")
-        if not cfg["assets"] or not set(cfg["assets"]) <= PLATFORMS.keys():
+        if source_type == "sublime":
+            if build.get("type") != "updater":
+                raise ValueError(f"{name}: sublime sources require updater builds")
+            if not source.get("url") or not source.get("download"):
+                raise ValueError(f"{name}: sublime source requires url and download")
+            result[name] = cfg
+            continue
+        if not cfg.get("assets") or not set(cfg["assets"]) <= PLATFORMS.keys():
             raise ValueError(f"{name}: unsupported platforms")
         if source_type == "github":
             if not re.fullmatch(
@@ -315,6 +322,102 @@ def hexrays_release(cfg):
     return {"version": version, "date": date, "magnet": magnet, "torrent": torrent}
 
 
+def latest_sublime_version(cfg):
+    url = cfg["publish"]["source"]["url"]
+    request = urllib.request.Request(url, headers={"User-Agent": HEXRAYS_USER_AGENT})
+    with urllib.request.urlopen(request, timeout=30) as response:
+        build = json.load(response).get("latest_version")
+    if not isinstance(build, int) or build < 4000:
+        raise ValueError(f"unexpected Sublime build number: {build!r}")
+    return str(build)
+
+
+def build_sublime(cfg, output, version, env=None):
+    package_dir = ROOT / "pkgs" / "sublime"
+    package_file = package_dir / "default.nix"
+    patches_file = package_dir / "patches.json"
+    text = package_file.read_text()
+    match = re.search(r'(?m)^(\s*buildVersion = ")([0-9]+)(";)$', text)
+    if match is None:
+        raise RuntimeError("could not find buildVersion in Sublime package")
+    current = match.group(2)
+    candidate = output / "patches.json"
+    if version_key(version) == version_key(current):
+        candidate.write_bytes(patches_file.read_bytes())
+        updated = text
+    else:
+        candidate.write_bytes(patches_file.read_bytes())
+        url = cfg["publish"]["source"]["download"].format(version=version)
+        result = run(
+            sys.executable,
+            str(package_dir / "gen_patches.py"),
+            "update",
+            "--ref-version",
+            current,
+            "--new-version",
+            version,
+            "--tarball",
+            url,
+            "--json-path",
+            str(candidate),
+            "--write",
+            cwd=ROOT,
+            env=env,
+            capture=True,
+        )
+        if "UNVERIFIED-SIZE" in result:
+            raise RuntimeError(
+                "Sublime patch location has an unverified function size; review manually"
+            )
+        entry = json.loads(candidate.read_text())["versions"][version]
+        current_entry = json.loads(patches_file.read_text())["versions"][current]
+        if len(entry["patches"]) != len(current_entry["patches"]):
+            raise RuntimeError("Sublime patch site count changed; review manually")
+        updated = text[: match.start(2)] + version + text[match.end(2) :]
+    (output / "default.nix").write_text(updated)
+
+    original_patches = patches_file.read_bytes()
+    original_package = package_file.read_bytes()
+    try:
+        patches_file.write_bytes(candidate.read_bytes())
+        package_file.write_text(updated)
+        with tempfile.TemporaryDirectory(prefix="sublime-check-") as temp_name:
+            out_link = Path(temp_name) / "sublime"
+            run(
+                "nix",
+                "build",
+                ".#sublime",
+                "--out-link",
+                str(out_link),
+                cwd=ROOT,
+                env=env,
+            )
+            run(str(out_link / "bin" / "sublime_text"), "--version", cwd=ROOT, env=env)
+    finally:
+        patches_file.write_bytes(original_patches)
+        package_file.write_bytes(original_package)
+
+
+def verify_sublime(cfg, directory, version):
+    package_file = directory / "default.nix"
+    patches_file = directory / "patches.json"
+    if not package_file.is_file() or not patches_file.is_file():
+        raise ValueError("Missing Sublime update artifacts")
+    match = re.search(r'(?m)^\s*buildVersion = "([0-9]+)";$', package_file.read_text())
+    if match is None or match.group(1) != version:
+        raise ValueError(
+            "Sublime default.nix buildVersion does not match release version"
+        )
+    data = json.loads(patches_file.read_text())
+    entry = data.get("versions", {}).get(version)
+    if not isinstance(entry, dict) or not entry.get("patches"):
+        raise ValueError("Sublime patches.json has no entry for release version")
+    for patch in entry["patches"]:
+        if not {"name", "offset", "original", "patched"} <= set(patch):
+            raise ValueError("Sublime patch entry is missing required fields")
+    return [package_file, patches_file]
+
+
 def resolve_source(cfg, requested, magnet_override=""):
     source = cfg["publish"]["source"]
     source_type = source["type"]
@@ -339,6 +442,20 @@ def resolve_source(cfg, requested, magnet_override=""):
             "release": release,
             "repo": upstream,
             "private": bool(source.get("private", False)),
+        }
+    if source_type == "sublime":
+        version = (
+            sanitize_requested_version(requested)
+            if requested
+            else latest_sublime_version(cfg)
+        )
+        if not re.fullmatch(r"[0-9]+", version):
+            raise ValueError("Sublime version must be a build number")
+        return {
+            "type": "sublime",
+            "tag": version,
+            "version": version,
+            "release": cfg["tagPrefix"] + version,
         }
     if source_type == "stencil":
         info = stencil_release(cfg)
@@ -385,14 +502,31 @@ def discover(
         version = resolved["version"]
         release = resolved["release"]
         tag = resolved["tag"]
-        pinned = json.loads((ROOT / cfg["file"]).read_text())["version"]
-        if version_key(version) < version_key(pinned):
-            if requested:
+        if resolved["type"] == "sublime":
+            match = re.search(
+                r'(?m)^\s*buildVersion = "([0-9]+)";$',
+                (ROOT / cfg["file"]).read_text(),
+            )
+            if match is None:
+                raise ValueError(f"{name}: could not find buildVersion")
+            pinned = match.group(1)
+            if version_key(version) < version_key(pinned):
                 raise ValueError(
                     f"{name}: refusing to publish a version older than the current pin"
                 )
-            continue
-        if release in existing:
+            if version_key(version) == version_key(pinned) and not (
+                build_existing or force
+            ):
+                continue
+        else:
+            pinned = json.loads((ROOT / cfg["file"]).read_text())["version"]
+            if version_key(version) < version_key(pinned):
+                if requested:
+                    raise ValueError(
+                        f"{name}: refusing to publish a version older than the current pin"
+                    )
+                continue
+        if resolved["type"] != "sublime" and release in existing:
             if not existing[release]["draft"]:
                 print(f"{name}: {release} already published", file=sys.stderr)
                 if not (build_existing or force):
@@ -401,7 +535,8 @@ def discover(
                 raise ValueError(
                     f"{release}: existing draft requires manual inspection"
                 )
-        asset_names(cfg, version)
+        if resolved["type"] != "sublime":
+            asset_names(cfg, version)
         job = {
             "package": name,
             "source_type": resolved["type"],
@@ -410,7 +545,11 @@ def discover(
             "source_tag": tag,
             "version": version,
             "release_tag": release,
-            "systems": list(cfg["assets"]),
+            "systems": (
+                ["x86_64-linux"]
+                if resolved["type"] == "sublime"
+                else list(cfg["assets"])
+            ),
             "artifact": name + "-assets",
             "private": resolved.get("private", False),
             "force": bool(force and not build_existing),
@@ -626,8 +765,8 @@ def build(cfg, source, output, version, systems, *, magnet="", torrent="", date=
     source_type = source_cfg["type"]
     spec = cfg["publish"]["build"]
     archive_cfg = cfg["publish"].get("archive", {})
-    names = asset_names(cfg, version)
-    if (
+    names = None if source_type == "sublime" else asset_names(cfg, version)
+    if source_type != "sublime" and (
         not systems
         or len(set(systems)) != len(systems)
         or not set(systems) <= names.keys()
@@ -642,6 +781,19 @@ def build(cfg, source, output, version, systems, *, magnet="", torrent="", date=
     for argv in spec.get("setup", []):
         run(*argv, env=base_env)
     output.mkdir(parents=True, exist_ok=True)
+    if source_type == "sublime":
+        try:
+            build_sublime(cfg, output, version, env=base_env)
+        except Exception as error:  # noqa: BLE001
+            (output / "default.nix").unlink(missing_ok=True)
+            (output / "patches.json").unlink(missing_ok=True)
+            message = str(error).replace("\n", " ")
+            (output / "sublime-update-failed").write_text(message + "\n")
+            print(
+                f"::warning title=Sublime update skipped::{message}",
+                flush=True,
+            )
+        return
     if source_type == "stencil":
         build_stencil(cfg, output, version, systems)
         return
@@ -742,6 +894,15 @@ def build(cfg, source, output, version, systems, *, magnet="", torrent="", date=
 
 
 def verify(cfg, directory, version):
+    if cfg.get("publish", {}).get("source", {}).get("type") == "sublime":
+        failed = directory / "sublime-update-failed"
+        if failed.exists():
+            print(
+                f"::warning title=Sublime update skipped::{failed.read_text().strip()}",
+                flush=True,
+            )
+            return []
+        return verify_sublime(cfg, directory, version)
     names_by_system = asset_names(cfg, version)
     names = sorted(names_by_system.values())
     if sorted(p.name for p in directory.glob("*.tar.gz")) != names:
@@ -792,6 +953,18 @@ def verify(cfg, directory, version):
 
 def publish(cfg, repo, directory, version, *, force=False, name=""):
     assets = verify(cfg, directory, version)
+    if cfg.get("publish", {}).get("source", {}).get("type") == "sublime":
+        if not assets:
+            print(
+                f"{name or 'sublime'}: update skipped after validation failure",
+                file=sys.stderr,
+            )
+            return
+        print(
+            f"{name or 'sublime'}: in-tree update verified; metadata is committed by update-package",
+            file=sys.stderr,
+        )
+        return
     tag = cfg["tagPrefix"] + version
     if not re.fullmatch(r"[A-Za-z0-9_.-]+", tag):
         raise ValueError("Invalid release tag")
@@ -907,11 +1080,12 @@ def main():
         parser.error("A concrete package is required")
     cfg = packages[args.package]
     source_type = cfg["publish"]["source"]["type"]
-    pattern = (
-        r"[A-Za-z0-9][A-Za-z0-9._-]*"
-        if source_type == "hexrays"
-        else r"[0-9]+\.[0-9]+\.[0-9]+"
-    )
+    if source_type == "hexrays":
+        pattern = r"[A-Za-z0-9][A-Za-z0-9._-]*"
+    elif source_type == "sublime":
+        pattern = r"[0-9]+"
+    else:
+        pattern = r"[0-9]+\.[0-9]+\.[0-9]+"
     if not re.fullmatch(pattern, args.version):
         parser.error("Invalid version")
     if args.action == "build":

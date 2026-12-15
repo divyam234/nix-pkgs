@@ -60,7 +60,7 @@ Package versions, asset names, and hashes are stored in `pkgs/<name>/source.json
 Build instructions stay in `default.nix`. GitHub HEAD packages store their revision
 and source hash instead of per-platform assets. `updates.yml` selects which
 packages are updated automatically; manually pinned packages remain excluded.
-Sublime retains its separate release metadata and updater.
+Sublime is updated in-tree through the shared publisher workflow.
 
 Run the release metadata regression tests with:
 
@@ -94,7 +94,7 @@ Validation remains opt-in:
 `--build` builds changed packages, including VLC if it changed. To validate only
 selected packages, invoke `scripts/update-releases.py` directly with their names.
 
-`publish.yml` drives all shared publishers (rclone, NordVPN, IDA Pro, and Tern)
+`publish.yml` drives all shared publishers (rclone, NordVPN, IDA Pro, Tern, and Sublime)
 from the `publish:` schema in `updates.yml`. The scheduled workflow runs daily,
 and manual runs support `package`, `version`, `magnet`, `build_only`, and
 `force` inputs. Scheduled runs always use `force: false`. Published releases are

@@ -23,8 +23,11 @@ class PublisherTests(unittest.TestCase):
     def test_manifest_publishers(self):
         packages = publish.manifest()
         publishers = publish.publishers(packages, "all", "divyam234/nix-pkgs")
-        self.assertEqual(set(publishers), {"rclone", "nordvpn", "ida-pro", "tern"})
-        for name in ("ida-pro", "tern"):
+        self.assertEqual(
+            set(publishers),
+            {"rclone", "nordvpn", "ida-pro", "tern", "sublime"},
+        )
+        for name in ("ida-pro", "tern", "sublime"):
             self.assertIn(
                 name, publish.publishers(packages, name, "divyam234/nix-pkgs")
             )
@@ -34,7 +37,12 @@ class PublisherTests(unittest.TestCase):
 
         def resolve(cfg, requested, magnet):
             source_type = cfg["publish"]["source"]["type"]
-            version = "9.5" if source_type == "hexrays" else "99.0.0"
+            if source_type == "hexrays":
+                version = "9.5"
+            elif source_type == "sublime":
+                version = "9999"
+            else:
+                version = "99.0.0"
             result = {
                 "type": source_type,
                 "tag": version,
@@ -59,7 +67,12 @@ class PublisherTests(unittest.TestCase):
         self.assertEqual(len(jobs), len(packages))
         self.assertEqual({job["package"] for job in jobs}, set(packages))
         for job in jobs:
-            self.assertEqual(set(job["systems"]), {"x86_64-linux", "aarch64-linux"})
+            expected = (
+                {"x86_64-linux"}
+                if job["package"] == "sublime"
+                else {"x86_64-linux", "aarch64-linux"}
+            )
+            self.assertEqual(set(job["systems"]), expected)
             self.assertNotIn("runner", job)
         ida = next(job for job in jobs if job["package"] == "ida-pro")
         self.assertEqual(ida["torrent"], "https://example.invalid/ida.torrent")
