@@ -62,6 +62,8 @@ stdenv.mkDerivation {
   installPhase = ''
     runHook preInstall
 
+    # Nix's CMake hook leaves the phase in the build directory.
+    cd ..
     install -Dm755 build/vela-player "$out/bin/vela-player"
     install -Dm644 packaging/linux/vela-player.desktop "$out/share/applications/vela-player.desktop"
     install -Dm644 assets/icon-512.png "$out/share/icons/hicolor/512x512/apps/vela-player.png"
