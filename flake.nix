@@ -110,16 +110,17 @@
             overlays = [ self.overlays.default ];
           };
           customPackages = self.overlays.default pkgs prev;
-          # Both Tern variants install bin/tern. FluxDown is excluded from the
-          # aggregate check build because it is a full Rust source build.
+          # Both Tern variants install bin/tern. FluxDown and Vela Player are
+          # excluded from the aggregate check build because they are full
+          # source builds.
           packageNames = builtins.filter (
             name:
             !(builtins.elem name [
               "fluxdown"
-              "hakone"
               "luciole"
               "tern-headless"
               "umbriel"
+              "vela-player"
             ])
             && nixpkgs.lib.meta.availableOn pkgs.stdenv.hostPlatform customPackages.${name}
           ) (builtins.attrNames customPackages);

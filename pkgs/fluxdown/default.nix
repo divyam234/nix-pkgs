@@ -24,6 +24,7 @@
   libxcb,
   libxkbcommon,
   openssl,
+  perl,
   sqlite,
   vulkan-headers,
   vulkan-loader,
@@ -36,6 +37,32 @@
 let
   metadata = builtins.fromJSON (builtins.readFile ./source.json);
   inherit (metadata) version rev hash;
+
+  src = fetchFromGitHub {
+    owner = "zerx-lab";
+    repo = "FluxDown";
+    inherit rev hash;
+  };
+
+  # quickjs-jit-sys copies its bundled QuickJS 0444 sources into OUT_DIR and
+  # then writes the patched result in place. Nix store sources are read-only,
+  # so make its patcher unlink the target before rewriting it.
+  cargoVendorDir = craneLib.vendorCargoDeps {
+    inherit src;
+    overrideVendorCargoPackage =
+      p: drv:
+      if p.name == "quickjs-jit-sys" then
+        drv.overrideAttrs (old: {
+          postInstall = (old.postInstall or "") + ''
+            chmod u+w "$out/build_support/patch.rs"
+            substituteInPlace "$out/build_support/patch.rs" \
+              --replace-fail 'fs::write(path, canonical)?;' 'let _ = fs::remove_file(&path); fs::write(path, canonical)?;' \
+              --replace-fail 'fs::write(root.join(path), output)?;' 'let target = root.join(path); let _ = fs::remove_file(&target); fs::write(target, output)?;'
+          '';
+        })
+      else
+        drv;
+  };
 
   runtimeLibraries = [
     alsa-lib
@@ -70,17 +97,13 @@ let
 
   commonArgs = {
     pname = "fluxdown";
-    inherit version;
-    src = fetchFromGitHub {
-      owner = "zerx-lab";
-      repo = "FluxDown";
-      inherit rev hash;
-    };
+    inherit version src cargoVendorDir;
     strictDeps = true;
 
     nativeBuildInputs = [
       clang
       cmake
+      perl
       pkg-config
     ];
     buildInputs = runtimeLibraries ++ [

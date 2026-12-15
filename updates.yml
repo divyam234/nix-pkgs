@@ -71,18 +71,13 @@ packages:
     version:
       source: tag
 
-  hakone:
-    source: github-head
-    repo: hakone-org/hakone
-    ref: HEAD
-    file: pkgs/hakone/source.json
-    archive: true
+  vela-player:
+    source: github-tag
+    repo: stanotermans/vlcmediaplayerv2
+    file: pkgs/vela-player/source.json
+    tagPrefix: v
     version:
-      base: 1.0.0-beta.1
-      dateSuffix: false
-    test:
-      command: bin/hakone
-      args: [--version]
+      source: tag
 
   zed-editor:
     repo: zed-industries/zed
