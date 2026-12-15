@@ -12,9 +12,6 @@ on:
       version:
         description: Optional source version (single package only)
         type: string
-      magnet:
-        description: Optional IDA Pro magnet override
-        type: string
       force:
         description: Rebuild and overwrite an existing release
         type: boolean
@@ -52,7 +49,6 @@ jobs:
           STENCIL_COOKIE: ${{ secrets.STENCIL_COOKIE }}
           PACKAGE_INPUT: ${{ inputs.package || 'all' }}
           VERSION_INPUT: ${{ inputs.version }}
-          MAGNET_INPUT: ${{ inputs.magnet }}
           BUILD_ONLY: ${{ inputs.build_only == true }}
           FORCE_INPUT: ${{ inputs.force == true }}
         run: |
@@ -60,7 +56,6 @@ jobs:
           args=(--repo "$GITHUB_REPOSITORY" --package "$PACKAGE_INPUT" --version "$VERSION_INPUT")
           if [[ "$BUILD_ONLY" == "true" ]]; then args+=(--build-existing); fi
           if [[ "$FORCE_INPUT" == "true" ]]; then args+=(--force); fi
-          if [[ -n "$MAGNET_INPUT" ]]; then args+=(--magnet "$MAGNET_INPUT"); fi
           matrix=$(uv run --with pyyaml python -B scripts/publish-releases.py plan "${args[@]}")
           echo "$matrix" | jq .
           {
@@ -108,7 +103,6 @@ jobs:
           VERSION: ${{ matrix.version }}
           SYSTEMS: ${{ toJSON(matrix.systems) }}
           SOURCE_TYPE: ${{ matrix.source_type }}
-          MAGNET: ${{ matrix.magnet }}
           TORRENT: ${{ matrix.torrent }}
           DATE: ${{ matrix.date }}
           GH_TOKEN: ${{ github.token }}
@@ -196,80 +190,42 @@ jobs:
 
   update-package:
     needs: [discover, publish]
-    if: needs.publish.result == 'success'
+    if: needs.publish.result == 'success' && needs.discover.outputs.sublime == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.repository.default_branch }}
-      - uses: cachix/install-nix-action@v32
-        with:
-          extra_nix_config: |
-            experimental-features = nix-command flakes
-      - uses: astral-sh/setup-uv@v7
       - uses: actions/download-artifact@v8
-        if: needs.discover.outputs.sublime == 'true'
         with:
           pattern: 'sublime-assets'
           merge-multiple: true
           path: dist
-      - name: Update published package metadata
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASES: ${{ needs.discover.outputs.releases }}
+      - name: Apply Sublime update
         run: |
           set -euo pipefail
-          mapfile -t packages < <(jq -r '.include[].package' <<< "$RELEASES" | sort -u)
-          for package in "${packages[@]}"; do
-            source_type=$(uv run --with pyyaml python - "$package" <<'PY'
-          import sys
-          import yaml
-
-          cfg = yaml.safe_load(open("updates.yml"))["packages"][sys.argv[1]]
-          print(cfg.get("publish", {}).get("source", {}).get("type", ""))
-          PY
-            )
-            if [[ "$source_type" == "sublime" ]]; then
-              if [[ -f dist/sublime-update-failed ]]; then
-                echo "::warning title=Sublime update skipped::$(cat dist/sublime-update-failed)"
-                continue
-              fi
-              if [[ ! -f dist/default.nix || ! -f dist/patches.json ]]; then
-                echo "::warning title=Sublime update skipped::missing update artifacts"
-                continue
-              fi
-              install -m644 dist/default.nix pkgs/sublime/default.nix
-              install -m644 dist/patches.json pkgs/sublime/patches.json
-              continue
-            fi
-            build_flag=$(uv run --with pyyaml python - "$package" <<'PY'
-          import sys
-          import yaml
-
-          cfg = yaml.safe_load(open("updates.yml"))["packages"][sys.argv[1]]
-          print("1" if cfg.get("publish", {}).get("update", {}).get("build", True) else "")
-          PY
-            )
-            if [[ -n "$build_flag" ]]; then
-              uv run --with pyyaml --with semver==3.0.4 python -B scripts/update-releases.py \
-                updates.yml "$package" --build
-            else
-              uv run --with pyyaml --with semver==3.0.4 python -B scripts/update-releases.py \
-                updates.yml "$package"
-            fi
-          done
-      - name: Commit package updates
+          if [[ -f dist/sublime-update-failed ]]; then
+            echo "::warning title=Sublime update skipped::$(cat dist/sublime-update-failed)"
+            exit 0
+          fi
+          if [[ ! -f dist/default.nix || ! -f dist/patches.json ]]; then
+            echo "::warning title=Sublime update skipped::missing update artifacts"
+            exit 0
+          fi
+          install -m644 dist/default.nix pkgs/sublime/default.nix
+          install -m644 dist/patches.json pkgs/sublime/patches.json
+      - name: Commit Sublime update
         env:
           TARGET_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           set -euo pipefail
-          if git diff --quiet -- pkgs modules/rclone/generated-schema.json; then
-            echo "No package updates to commit."
+          if git diff --quiet -- pkgs/sublime; then
+            echo "No Sublime update to commit."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add pkgs modules/rclone/generated-schema.json
-          git commit -m "update packages"
+          git add pkgs/sublime
+          git commit -m "sublime: update"
           git pull --rebase origin "$TARGET_BRANCH"
           git push origin HEAD:"$TARGET_BRANCH"

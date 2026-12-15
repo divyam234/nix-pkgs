@@ -78,17 +78,20 @@ Prereleases and development commits are excluded. To update them manually:
 uv run --with pyyaml --with semver==3.0.4 python scripts/update-releases.py updates.yml luciole umbriel
 ```
 
+To update flake inputs and package versions/hashes manually:
+
 ```sh
-./scripts/update-all.sh
+nix flake update
+uv run --with pyyaml --with semver==3.0.4 python scripts/update-releases.py updates.yml
 ```
 
-Updates flake inputs and package versions/hashes without bulk validation builds.
 The scheduled package updater does the same. Rclone schema regeneration still
 builds rclone when its version changes, keeping the module options in sync.
 Validation remains opt-in:
 
 ```sh
-./scripts/update-all.sh --check --build --smoke-test
+uv run --with pyyaml --with semver==3.0.4 python scripts/update-releases.py \
+  updates.yml --check --build --smoke-test
 ```
 
 `--build` builds changed packages, including VLC if it changed. To validate only
@@ -96,6 +99,6 @@ selected packages, invoke `scripts/update-releases.py` directly with their names
 
 `publish.yml` drives all shared publishers (rclone, NordVPN, IDA Pro, Tern, and Sublime)
 from the `publish:` schema in `updates.yml`. The scheduled workflow runs daily,
-and manual runs support `package`, `version`, `magnet`, `build_only`, and
-`force` inputs. Scheduled runs always use `force: false`. Published releases are
-verified before upload, then the package pin is updated through the updater.
+and manual runs support `package`, `version`, `build_only`, and `force` inputs. Scheduled runs always use `force: false`. Published releases are
+verified before upload; `update.yml` updates their package pins like other
+manifest packages, while Sublime's in-tree update is committed by `publish.yml`.
