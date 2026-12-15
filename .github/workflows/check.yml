@@ -3,17 +3,23 @@ name: Check
 on:
   pull_request:
     paths:
-      - '**'
-      - '!README.md'
-      - '!.github/workflows/**'
+      - 'flake.nix'
+      - 'flake.lock'
+      - 'pkgs/**'
+      - 'lib/**'
+      - 'modules/**'
+      - 'checks/**'
       - '.github/workflows/check.yml'
   push:
     branches:
       - main
     paths:
-      - '**'
-      - '!README.md'
-      - '!.github/workflows/**'
+      - 'flake.nix'
+      - 'flake.lock'
+      - 'pkgs/**'
+      - 'lib/**'
+      - 'modules/**'
+      - 'checks/**'
       - '.github/workflows/check.yml'
 
 concurrency:
