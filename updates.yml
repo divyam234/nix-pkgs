@@ -24,6 +24,14 @@ packages:
     version:
       source: tag
 
+  umbriel:
+    source: github-release-flake
+    repo: noctalia-dev/umbriel
+    file: flake.nix
+    input: umbriel
+    tagPrefix: v
+    version:
+      source: tag
   aria2:
     repo: antman666/Aria2-Pro-Core
     file: pkgs/aria2/default.nix

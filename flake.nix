@@ -7,6 +7,10 @@
       url = "github:noctalia-dev/luciole/v1.2.0";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    umbriel = {
+      url = "github:noctalia-dev/umbriel/v1.1.0";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     home-manager = {
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -19,6 +23,7 @@
       nixpkgs,
       home-manager,
       luciole,
+      umbriel,
     }:
     let
       systems = [
@@ -39,12 +44,30 @@
           luciole = final.callPackage "${luciole}/nix/package.nix" {
             buildRevision = luciole.shortRev or "v1.0.0";
           };
+          umbriel = final.callPackage "${umbriel}/nix/package.nix" {
+            rev = umbriel.shortRev or "unknown";
+          };
         };
 
+      homeManagerModules.default = {
+        imports = [
+          self.homeManagerModules.luciole
+          self.homeManagerModules.umbriel
+          self.homeManagerModules.rclone
+        ];
+        nixpkgs.overlays = [ self.overlays.default ];
+      };
       homeManagerModules.luciole = { lib, pkgs, ... }: {
         imports = [ "${luciole}/nix/home-module.nix" ];
         programs.luciole.package = lib.mkDefault pkgs.luciole;
       };
+
+      homeManagerModules.umbriel = { lib, pkgs, ... }: {
+        imports = [ "${umbriel}/nix/home-module.nix" ];
+        programs.umbriel.package = lib.mkDefault pkgs.umbriel;
+      };
+
+      nixosModules.umbriel = umbriel.nixosModules.default;
 
       nixosModules.rclone = { lib, pkgs, ... }: {
         imports = [ ./modules/rclone.nix ];
@@ -71,12 +94,12 @@
             overlays = [ self.overlays.default ];
           };
           customPackages = (import ./pkgs { inherit pkgs prev; }) // {
-            inherit (pkgs) luciole;
+            inherit (pkgs) luciole umbriel;
           };
           # Both Tern variants install bin/tern.
           packageNames = builtins.filter (
             name:
-              !(builtins.elem name [ "hakone" "iets-classic" "luciole" "tern-headless" ])
+              !(builtins.elem name [ "hakone" "iets-classic" "luciole" "tern-headless" "umbriel" ])
               && nixpkgs.lib.meta.availableOn pkgs.stdenv.hostPlatform customPackages.${name}
           ) (builtins.attrNames customPackages);
         in

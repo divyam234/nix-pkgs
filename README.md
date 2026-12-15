@@ -15,10 +15,10 @@ Replace `rclone` with any package below.
 
 `aria2`, `brave`, `bun`, `codeforge`,
 `fluxdown`, `foliate`, `hydra`, `iets`, `iets-classic`, `luciole`, `mcontrolcenter`, `nordvpn`, `opencode`, `pdfcraft`,
-`rclone`, `restic`, `sonora`, `sublime`, `tern`, `hakone`, `zed-editor`, `zjstatus`.
+`rclone`, `restic`, `sonora`, `sublime`, `tern`, `umbriel`, `hakone`, `zed-editor`, `zjstatus`.
 
-`nix build .#all` excludes Hakone and Luciole to avoid lengthy source builds in CI.
-Build them explicitly with `nix build .#hakone` or `nix build .#luciole`.
+`nix build .#all` excludes Hakone, Luciole and Umbriel to avoid lengthy source builds in CI.
+Build them explicitly with `nix build .#hakone`, `nix build .#luciole` or `nix build .#umbriel`.
 
 `iets-classic` provides `nix`, `nix-build`, `nix-shell`, `nix-instantiate`, and
 `nix-eval-jobs` backed by iets, with fallback to nixpkgs' Nix for unsupported
@@ -35,16 +35,33 @@ nix build .#iets-classic
 
 NixOS and Home Manager rclone module documentation is in [modules/rclone/README.md](modules/rclone/README.md).
 
+## Home Manager
+
+Import `homeManagerModules.default` to load the Luciole, Umbriel and Rclone
+modules and apply the default overlay automatically:
+
+```nix
+{
+  imports = [ inputs.nix-pkgs.homeManagerModules.default ];
+  programs.umbriel.enable = true;
+  programs.umbriel.settings.layout.gap = 5;
+}
+```
+
+Individual modules remain available. If using Home Manager with
+`home-manager.useGlobalPkgs = true` on NixOS, configure the overlay at the
+NixOS level and import the individual Home Manager modules instead.
+For Umbriel NixOS session and portal integration, use `nixosModules.umbriel`.
 ## Update
 
-Luciole uses the upstream Nix package and Home Manager module, exposed as
-`pkgs.luciole` through the overlay and `homeManagerModules.luciole`.
-The scheduled package updater selects its latest stable GitHub release,
-updates `inputs.luciole.url`, and refreshes the lock entry. Prereleases and
-development commits are excluded. To update only Luciole manually:
+Luciole and Umbriel use their upstream Nix packages and Home Manager modules,
+exposed through the overlay and `homeManagerModules`.
+The scheduled package updater selects their latest stable GitHub releases,
+updates the corresponding input URLs, and refreshes their lock entries.
+Prereleases and development commits are excluded. To update them manually:
 
 ```sh
-uv run --with pyyaml --with semver==3.0.4 python scripts/update-releases.py updates.yml luciole
+uv run --with pyyaml --with semver==3.0.4 python scripts/update-releases.py updates.yml luciole umbriel
 ```
 
 ```sh
