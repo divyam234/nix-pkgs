@@ -38,6 +38,13 @@ class RetentionTests(unittest.TestCase):
         self.assertEqual(len(kept), 1)
         self.assertEqual(deleted, [])
 
+    def test_orphan_tags(self):
+        tags = {"app-v1.0", "app-v2.0", "app-v3.0", "app-v4.0",
+                "app-v5.0", "unknown-v1.0", "app-vexperimental"}
+        releases = [release("app-v3.0", 3), release("app-v4.0", 4),
+                    release("app-v5.0", 5, draft=True)]
+        self.assertEqual(prune.orphan_tags(tags, releases, {"app-v": "app-v1.0"}),
+                         ["app-v2.0"])
 
 if __name__ == "__main__":
     unittest.main()
