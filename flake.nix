@@ -84,12 +84,7 @@
       packages = forAllSystems (
         system:
         let
-          config.allowUnfreePredicate =
-            pkg:
-            builtins.elem (nixpkgs.lib.getName pkg) [
-              "sublimetext4"
-              "sublimetext4-bin"
-            ];
+          config.allowUnfree = true;
           prev = import nixpkgs { inherit system config; };
           pkgs = import nixpkgs {
             inherit system config;

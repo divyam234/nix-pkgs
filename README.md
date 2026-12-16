@@ -13,7 +13,7 @@ Replace `rclone` with any package below.
 
 ## Packages
 
-`aria2`, `brave`, `bun`, `codeforge`,
+`antigravity-cli` (`agy`), `aria2`, `brave`, `bun`, `codeforge`,
 `hydra`, `luciole`, `mcontrolcenter`, `nordvpn`, `opencode`, `pdfcraft`,
 `rclone`, `restic`, `sonora`, `sublime`, `tern`, `umbriel`, `vela-player`, `zed-editor`, `zjstatus`.
 
