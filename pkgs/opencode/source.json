@@ -1,13 +1,13 @@
 {
-  "version": "2.5.1",
+  "version": "2.6.1",
   "sources": {
     "x86_64-linux": {
       "asset": "opencode-linux-x64.tar.gz",
-      "hash": "sha256-RPufs95hHJjqQqH1tfwBaVIET2mvr9OSuG+Ge2QpHe8="
+      "hash": "sha256-kIAsV65sGqsyJ0QxSBLJykya7l6plNP3nVXUgDbl6gI="
     },
     "aarch64-linux": {
       "asset": "opencode-linux-arm64.tar.gz",
-      "hash": "sha256-avwblTEnOBUYCCYi4ziuxT1PEfSEDZnDEj47iEXyM3I="
+      "hash": "sha256-y9MyRrbkdm/J8PxurlYX++nckmqshB1ubBCQrU+JJbE="
     }
   }
 }

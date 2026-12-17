@@ -1,13 +1,13 @@
 {
-  "version": "0.6.8",
+  "version": "0.6.9",
   "sources": {
     "x86_64-linux": {
-      "asset": "codeforge_0.6.8_linux_amd64.tar.gz",
-      "hash": "sha256-jvP4zumV8MZrJmipM0HVbVtRwtt4HbYxUnZM0I3Qzfo="
+      "asset": "codeforge_0.6.9_linux_amd64.tar.gz",
+      "hash": "sha256-mhsUWfRTA9HJkgWz2G0Y1uadC+ror9rb3fjAkc3GyDA="
     },
     "aarch64-linux": {
-      "asset": "codeforge_0.6.8_linux_arm64.tar.gz",
-      "hash": "sha256-EkTSnSYFqbRVKjWmmLSilhSUdAlNkzhtMaQhmXpEriE="
+      "asset": "codeforge_0.6.9_linux_arm64.tar.gz",
+      "hash": "sha256-A4nnqF12+sZ970hLhRi4EKbQm/PwxCuOqAHYu8Ai7+A="
     }
   }
 }
