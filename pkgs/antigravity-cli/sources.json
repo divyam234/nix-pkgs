@@ -1,13 +1,15 @@
 {
-  "version": "1.5.32",
+  "version": "1.6.0",
   "sources": {
     "x86_64-linux": {
-      "url": "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.32-6473668667244544/linux-x64/cli_linux_x64.tar.gz",
-      "hash": "sha512-9q2acert9EMn6ZIzNrWZdWbSxCqWCHG33JALOP1qgIezf10qadFV74hSksdt5lXNcNDEwpyeD1WSu39olRJVRQ=="
+      "asset": "agy_cli_linux_x64.tar.gz",
+      "hash": "sha256-+of5ctKExpzC2tLtPwgMej7yKTq0l5isbzOKzX24tMY=",
+      "url": "https://github.com/google-antigravity/antigravity-cli/releases/download/1.6.0/agy_cli_linux_x64.tar.gz"
     },
     "aarch64-linux": {
-      "url": "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.32-6473668667244544/linux-arm/cli_linux_arm64.tar.gz",
-      "hash": "sha512-twyI/MQoUXCAorOXi1F6hby97WzpDXL+t7N37jVhU2/LWKGOSiUMyFPKLuBqM4pZJUHJQK5RyQW/a+7EEjLuFg=="
+      "asset": "agy_cli_linux_arm64.tar.gz",
+      "hash": "sha256-tjjKR+TWrM9IFFUGHNgQja6ouJrJL3ZZSqBt7Wo7Sug=",
+      "url": "https://github.com/google-antigravity/antigravity-cli/releases/download/1.6.0/agy_cli_linux_arm64.tar.gz"
     }
   }
 }
