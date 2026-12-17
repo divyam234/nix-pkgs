@@ -1,13 +1,13 @@
 {
-  "version": "1.32.0",
+  "version": "1.33.0",
   "sources": {
     "x86_64-linux": {
       "asset": "zed-linux-x86_64.tar.gz",
-      "hash": "sha256-zhZLPx+SzJRzecbB2tNZ0NesBf4UOaXvOH9N28KoIhw="
+      "hash": "sha256-b68UWNa3cxW5240eXSzo04vwsO0xtw1UarwEB2DaPro="
     },
     "aarch64-linux": {
       "asset": "zed-linux-aarch64.tar.gz",
-      "hash": "sha256-XRc7/pa4eQkyV9MuCqoNTICRHLmsVTYmoQ8VHR6uE3I="
+      "hash": "sha256-xQcFid+SLNrRLyR9LaZiKaebr2SJYRcfz2vU5bRjFY8="
     }
   }
 }
