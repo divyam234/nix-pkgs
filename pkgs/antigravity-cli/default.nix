@@ -9,5 +9,7 @@ let
 in
 antigravity-cli.overrideAttrs {
   inherit (release) version;
-  src = fetchurl release.sources.${stdenv.hostPlatform.system};
+  src = fetchurl {
+    inherit (release.sources.${stdenv.hostPlatform.system}) url hash;
+  };
 }

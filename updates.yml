@@ -1,4 +1,16 @@
 packages:
+  antigravity-cli:
+    repo: google-antigravity/antigravity-cli
+    file: pkgs/antigravity-cli/sources.json
+    tagPrefix: ''
+    version:
+      source: tag
+    assets:
+      x86_64-linux:
+        url: 'https://github.com/google-antigravity/antigravity-cli/releases/download/{version}/agy_cli_linux_x64.tar.gz'
+      aarch64-linux:
+        url: 'https://github.com/google-antigravity/antigravity-cli/releases/download/{version}/agy_cli_linux_arm64.tar.gz'
+
   luciole:
     source: github-release-flake
     repo: noctalia-dev/luciole
