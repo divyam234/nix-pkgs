@@ -13,7 +13,7 @@ Replace `rclone` with any package below.
 
 ## Packages
 
-`antigravity-cli` (`agy`), `aria2`, `brave`, `bun`, `codeforge`,
+`antigravity-cli` (`agy`), `aria2`, `brave`, `bun`, `codeforge`, `denial` (ARM64),
 `hydra`, `luciole`, `mcontrolcenter`, `nordvpn`, `opencode`, `pdfcraft`,
 `rclone`, `restic`, `sonora`, `sublime`, `tern`, `umbriel`, `vela-player`, `zed-editor`, `zjstatus`.
 
@@ -57,6 +57,18 @@ exceptions explicit in `pkgs/default.nix`.
 ## Update
 
 Package versions, asset names, and hashes are stored in `pkgs/<name>/source.json`.
+Denial reads `denial.db` from its first-party ARM64 Arch repository, using the
+published filenames and required engine ABI rather than Git tags or matching
+shell/engine version numbers. Downloads must match the database's SHA-256 hashes;
+GPG signatures are not verified. Shell and engine metadata update together,
+including packaging-only revisions. The updater uses Python 3.14 (selected by
+`.python-version`) for Zstandard repository databases.
+Other Arch repositories can use `source: arch-repository`: set `repository` to
+the architecture-specific repository URL, `database` to its database filename,
+`package` to the package supplying the version, and `architecture` to the target
+Arch architecture. Map output source keys to repository package names in `assets`.
+Optional `compatibility` rules name a consumer asset, provider asset, and capability;
+the provider must advertise the exact capability version required by the consumer.
 Build instructions stay in `default.nix`. GitHub HEAD packages store their revision
 and source hash instead of per-platform assets. `updates.yml` selects which
 packages are updated automatically; manually pinned packages remain excluded.

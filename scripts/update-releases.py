@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 import argparse
+import base64
+import io
 import json
 import re
 import subprocess
 import sys
+import tarfile
 import tempfile
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -88,7 +91,10 @@ def run_gh_release_assets(repo, release_id):
 
 
 def load_release_assets(release, config):
-    if not config.get("assets") or release.get("assets"):
+    asset_specs = config.get("assets", {})
+    if not asset_specs or release.get("assets") or all(
+        isinstance(spec, dict) and "url" in spec for spec in asset_specs.values()
+    ):
         return release
     release = dict(release)
     release["assets"] = run_gh_release_assets(config["repo"], release["id"])
@@ -131,7 +137,10 @@ def run_npm_latest(package):
 
 
 def prefetch_hash(url):
-    return run_json(["nix", "store", "prefetch-file", "--json", url])["hash"]
+    # Archive names can contain Arch epoch separators, which Nix store names reject.
+    return run_json(
+        ["nix", "store", "prefetch-file", "--json", "--name", "source", url]
+    )["hash"]
 
 
 def prefetch_github_source(repo, rev, *, fetch_submodules=False):
@@ -388,6 +397,9 @@ def prepare_npm_update(repo_root, package_name, config):
 
 
 def prepare_update(repo_root, package_name, config):
+    if config.get("source") == "arch-repository":
+        return prepare_arch_repository_update(repo_root, package_name, config)
+
     if config.get("source") == "github-release-flake":
         return prepare_github_release_flake_update(repo_root, package_name, config)
 
@@ -461,6 +473,112 @@ def prepare_update(repo_root, package_name, config):
         sources=updates,
         changed=updated_text != package_text,
         text=updated_text,
+    )
+
+
+def parse_arch_database(data):
+    packages = {}
+    with tarfile.open(fileobj=io.BytesIO(data), mode="r:*") as archive:
+        for member in archive:
+            if not member.isfile() or not member.name.endswith("/desc"):
+                continue
+            fields = {}
+            field = None
+            for line in archive.extractfile(member).read().decode().splitlines():
+                if line.startswith("%") and line.endswith("%"):
+                    field = line.strip("%")
+                    fields[field] = []
+                elif line and field:
+                    fields[field].append(line)
+            name = arch_field(fields, "NAME")
+            if name in packages:
+                raise RuntimeError(f"duplicate repository package: {name}")
+            packages[name] = fields
+    return packages
+
+
+def arch_field(package, field):
+    values = package.get(field, [])
+    if len(values) != 1:
+        raise RuntimeError(f"expected one repository {field} field")
+    return values[0]
+
+
+def fetch_arch_database(url):
+    # The repository rejects urllib's default user agent.
+    request = urllib.request.Request(
+        url, headers={"User-Agent": "nix-pkgs-updater/1.0"}
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            return parse_arch_database(response.read())
+    except Exception as error:
+        raise RuntimeError(f"could not read repository database {url}: {error}") from error
+
+
+def prepare_arch_repository_update(repo_root, package_name, config):
+    package_file = repo_root / config["file"]
+    package_text = package_file.read_text()
+    metadata = json.loads(package_text)
+    base = config["repository"].rstrip("/")
+    packages = fetch_arch_database(f"{base}/{config['database']}")
+    assets = config["assets"]
+    for name in {config["package"], *assets.values()}:
+        if name not in packages:
+            raise RuntimeError(f"repository has no {name} package")
+    for rule in config.get("compatibility", []):
+        consumer = packages[assets[rule["consumer"]]]
+        provider = packages[assets[rule["provider"]]]
+        capability = rule["capability"]
+        requirements = [
+            dep
+            for dep in consumer.get("DEPENDS", [])
+            if dep.startswith(f"{capability}=")
+        ]
+        if len(requirements) != 1 or requirements[0] not in provider.get("PROVIDES", []):
+            raise RuntimeError(
+                f"{rule['provider']} does not provide {rule['consumer']}'s "
+                f"required capability {capability}"
+            )
+
+    # Keep upstream pkgver for runtime smoke tests. Exact epoch/pkgrel and
+    # independent package revisions remain recorded in each published filename.
+    primary = packages[config["package"]]
+    version = arch_field(primary, "VERSION").split(":", 1)[-1].rsplit("-", 1)[0]
+    old_version = metadata["version"]
+    old_semver, new_semver = parse_semver(old_version), parse_semver(version)
+    if old_semver and new_semver and new_semver < old_semver:
+        raise RuntimeError(
+            f"refusing to downgrade {package_name} from {old_version} to {version}"
+        )
+    sources = {}
+    for role, name in assets.items():
+        package = packages[name]
+        if arch_field(package, "ARCH") not in (config["architecture"], "any"):
+            raise RuntimeError(f"wrong repository architecture for {role}")
+        filename = arch_field(package, "FILENAME")
+        if not re.fullmatch(r"[A-Za-z0-9._+:\-]+", filename):
+            raise RuntimeError(f"invalid repository filename: {filename}")
+        checksum = arch_field(package, "SHA256SUM")
+        if not re.fullmatch(r"[0-9a-fA-F]{64}", checksum):
+            raise RuntimeError(f"invalid repository SHA256SUM for {role}")
+        expected = "sha256-" + base64.b64encode(bytes.fromhex(checksum)).decode()
+        url = f"{base}/{filename}"
+        actual = prefetch_hash(url)
+        if actual != expected:
+            raise RuntimeError(f"repository checksum mismatch for {filename}")
+        sources[role] = {"asset": filename, "hash": actual, "url": url}
+    metadata.update(version=version, sources=sources)
+    text = render_metadata(metadata)
+    return PackageUpdate(
+        name=package_name,
+        file=package_file,
+        old_version=old_version,
+        new_version=version,
+        tag=arch_field(primary, "VERSION"),
+        sources=sources,
+        changed=text != package_text,
+        text=text,
     )
 
 

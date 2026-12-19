@@ -59,6 +59,25 @@ packages:
       aarch64-linux:
         pattern: '^brave-browser_[0-9]+\.[0-9]+\.[0-9]+_arm64\.deb$'
 
+  denial:
+    source: arch-repository
+    file: pkgs/denial/source.json
+    repository: https://packages.denialwm.org/arch/aarch64
+    database: denial.db
+    package: denial
+    architecture: aarch64
+    assets:
+      shell: denial
+      engine: denial-flutter-engine
+    compatibility:
+      - consumer: shell
+        provider: engine
+        capability: denial-flutter-engine-abi
+    test:
+      command: bin/deniald
+      args: [--version]
+      expectedOutput: '{version}'
+
   codeforge:
     repo: divyam234/codeforge
     file: pkgs/codeforge/source.json
@@ -143,8 +162,6 @@ packages:
     assets:
       x86_64-linux:
         name: bun-linux-x64.zip
-      x86_64-linux-baseline:
-        name: bun-linux-x64-baseline.zip
       aarch64-linux:
         name: bun-linux-aarch64.zip
     test:

@@ -25,6 +25,7 @@ packages
 // {
   # Alternate entry points and platform-specific exceptions.
   antigravity-cli = pkgs.callPackage ./antigravity-cli { inherit (prev) antigravity-cli; };
+  bun = pkgs.callPackage ./bun { inherit (prev) bun; };
   tern-headless = callPackage ./tern/headless.nix;
   sublime = if pkgs.stdenv.hostPlatform.isAarch64 then prev.sublime4 else packages.sublime;
 }

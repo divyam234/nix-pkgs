@@ -155,6 +155,7 @@ stdenv.mkDerivation {
 
   nativeBuildInputs = [
     dpkg
+    buildPackages.python3
     (buildPackages.wrapGAppsHook3.override { makeWrapper = buildPackages.makeShellWrapper; })
   ];
 
@@ -172,6 +173,8 @@ stdenv.mkDerivation {
     mkdir -p $out $out/bin
     cp -R usr/share $out
     cp -R opt/ $out/opt
+
+    python3 ${./patch-mpris-artwork.py} $out/opt/brave.com/brave/brave
 
     export BINARYWRAPPER=$out/opt/brave.com/brave/brave-browser
     substituteInPlace $BINARYWRAPPER \
@@ -229,6 +232,10 @@ stdenv.mkDerivation {
 
   installCheckPhase = ''
     runHook preInstallCheck
+    cp ${./patch-mpris-artwork.py} patch-mpris-artwork.py
+    cp ${./test-mpris-artwork.py} test-mpris-artwork.py
+    python3 test-mpris-artwork.py
+    python3 ${./patch-mpris-artwork.py} --check $out/opt/brave.com/brave/brave
     $out/opt/brave.com/brave/brave --version
     runHook postInstallCheck
   '';
