@@ -1,13 +1,13 @@
 {
-  "version": "1.101.66",
+  "version": "1.101.67",
   "sources": {
     "x86_64-linux": {
-      "asset": "brave-browser_1.101.66_amd64.deb",
-      "hash": "sha256-Owxqzrcw9tyTRaWybRP7aHWdxofKQt2jr1L+J/dnWwQ="
+      "asset": "brave-browser_1.101.67_amd64.deb",
+      "hash": "sha256-LAZfkaFH3Srt2jjkXinUhaEbvx9Q9B5kQHtPQHVJajY="
     },
     "aarch64-linux": {
-      "asset": "brave-browser_1.101.66_arm64.deb",
-      "hash": "sha256-GYKxjdxUEGyQVqsI1IR0H5NSU0+9kWcqg59qv0j78KA="
+      "asset": "brave-browser_1.101.67_arm64.deb",
+      "hash": "sha256-lPCipQbZWgPXERcQofaCxOCc5ji7YlhYaOmOfsBARrI="
     }
   }
 }
