@@ -7,7 +7,6 @@ in
 {
   inherit version;
   src = fetchurl {
-    url = "https://github.com/divyam234/nix-pkgs/releases/download/tern-v${version}/${source.asset}";
-    inherit (source) hash;
+    inherit (source) url hash;
   };
 }

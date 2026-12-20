@@ -75,9 +75,9 @@ def publishers(packages, selected, repo):
         source_type = source.get("type")
         if not re.fullmatch(r"[a-z0-9-]+", name) or cfg["repo"] != repo:
             raise ValueError("Invalid publishing name or destination")
-        if source_type not in {"github", "stencil", "hexrays", "sublime"}:
+        if source_type not in {"github", "hexrays", "sublime"}:
             raise ValueError(f"{name}: unsupported source")
-        if build.get("type") not in {"go", "command", "import", "installer", "updater"}:
+        if build.get("type") not in {"go", "command", "installer", "updater"}:
             raise ValueError(f"{name}: unsupported build type")
         if source_type == "sublime":
             if build.get("type") != "updater":
@@ -95,13 +95,6 @@ def publishers(packages, selected, repo):
                 raise ValueError(f"{name}: unsupported source")
             if build.get("type") not in {"go", "command"}:
                 raise ValueError(f"{name}: GitHub sources require go or command builds")
-        elif source_type == "stencil":
-            if build.get("type") != "import":
-                raise ValueError(f"{name}: stencil sources require import builds")
-            if not source.get("product") or not source.get("arches"):
-                raise ValueError(f"{name}: stencil source requires product and arches")
-            if not set(cfg["assets"]) <= set(source["arches"]):
-                raise ValueError(f"{name}: stencil arches do not cover assets")
         else:
             if build.get("type") != "installer":
                 raise ValueError(f"{name}: hexrays sources require installer builds")
@@ -177,81 +170,6 @@ def open_url(url, cookie=""):
     return urllib.request.build_opener(SafeRedirect()).open(request, timeout=120)
 
 
-def stencil_release(cfg):
-    source = cfg["publish"]["source"]
-    base = source.get("url", "https://build.stencil.so").rstrip("/")
-    secret = source.get("secret", "STENCIL_COOKIE")
-    cookie = os.environ.get(secret, "").strip()
-    if not cookie or "\n" in cookie or "\r" in cookie:
-        raise ValueError(f"{secret} must contain a single raw Cookie header value")
-    base_url = urllib.parse.urlsplit(base)
-    if base_url.scheme != "https":
-        raise ValueError("Stencil source URL must use HTTPS")
-    try:
-        with open_url(f"{base}/api/products", cookie) as response:
-            data = json.load(response)
-    except urllib.error.HTTPError as error:
-        raise ValueError(
-            f"Stencil request failed (HTTP {error.code}); check {secret} and product access"
-        ) from None
-    products = [
-        product
-        for product in data.get("products", [])
-        if product.get("id") == source["product"]
-    ]
-    if len(products) != 1 or not products[0].get("access"):
-        raise ValueError(f"Stencil account does not have access to {source['product']}")
-    release = products[0].get("latest") or {}
-    version = release.get("version", "")
-    if release.get("channel") != "stable" or not re.fullmatch(
-        r"[0-9]+\.[0-9]+\.[0-9]+", version
-    ):
-        raise ValueError("Expected a stable semantic product version")
-    expected = asset_names(cfg, version)
-    files = {}
-    for system, expected_name in expected.items():
-        arch = str(source["arches"][system])
-        matches = [
-            item
-            for item in release.get("files", [])
-            if item.get("platform") == "linux"
-            and str(item.get("arch")) == arch
-            and item.get("kind") == "archive"
-        ]
-        if len(matches) != 1:
-            available = [
-                "/".join(
-                    str(value)
-                    if re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", str(value))
-                    else "unknown"
-                    for value in (
-                        item.get("platform", ""),
-                        item.get("arch", ""),
-                        item.get("kind", ""),
-                    )
-                )
-                for item in release.get("files", [])
-            ]
-            raise ValueError(
-                f"Expected exactly one glibc Linux archive for {arch}; found {len(matches)}. "
-                f"Available platform/arch/kind: {', '.join(available)}"
-            )
-        item = matches[0]
-        if item.get("name") != expected_name:
-            raise ValueError(f"Unexpected archive name for {arch}")
-        if not re.fullmatch(r"[0-9a-f]{64}", str(item.get("sha256", ""))):
-            raise ValueError(f"Invalid SHA-256 for {arch}")
-        url = urllib.parse.urljoin(base + "/", str(item.get("url", "")))
-        parsed = urllib.parse.urlsplit(url)
-        if parsed.scheme != "https" or parsed.netloc != base_url.netloc:
-            raise ValueError("Expected a Stencil download URL")
-        files[system] = {
-            "name": expected_name,
-            "url": url,
-            "sha256": item["sha256"],
-            "size": item.get("size"),
-        }
-    return {"version": version, "release": release, "files": files, "base": base}
 
 
 def clean_hexrays_version(raw):
@@ -457,18 +375,6 @@ def resolve_source(cfg, requested, magnet_override=""):
             "version": version,
             "release": cfg["tagPrefix"] + version,
         }
-    if source_type == "stencil":
-        info = stencil_release(cfg)
-        if requested and requested != info["version"]:
-            raise ValueError(
-                "Requested version is not the current stable source version"
-            )
-        return {
-            "type": "stencil",
-            "tag": info["version"],
-            "version": info["version"],
-            "release": cfg["tagPrefix"] + info["version"],
-        }
     info = hexrays_release(cfg)
     if info is None:
         return None
@@ -575,51 +481,6 @@ def expand(value, values):
     return str(value).format_map(values)
 
 
-def download_stencil_file(
-    url, cookie, destination, expected_name, expected_sha256, expected_size
-):
-    digest = hashlib.sha256()
-    size = 0
-    try:
-        with open_url(url, cookie) as response, destination.open("wb") as output:
-            while chunk := response.read(1024 * 1024):
-                digest.update(chunk)
-                size += len(chunk)
-                output.write(chunk)
-        if expected_size is not None and size != expected_size:
-            raise ValueError("Downloaded archive size does not match upstream metadata")
-        if digest.hexdigest() != expected_sha256:
-            raise ValueError(
-                "Downloaded archive SHA-256 does not match upstream metadata"
-            )
-    except Exception:
-        destination.unlink(missing_ok=True)
-        raise
-    print(f"Verified {expected_name}")
-
-
-def build_stencil(cfg, output, version, systems):
-    info = stencil_release(cfg)
-    if info["version"] != version:
-        raise ValueError("Upstream Stencil version changed during the build")
-    secret = cfg["publish"]["source"].get("secret", "STENCIL_COOKIE")
-    cookie = os.environ.get(secret, "").strip()
-    for system in systems:
-        file = info["files"][system]
-        download_stencil_file(
-            file["url"],
-            cookie,
-            output / file["name"],
-            file["name"],
-            file["sha256"],
-            file["size"],
-        )
-    release = info["release"]
-    notes = (
-        f"Tern {version}\n\nUpstream build: {release.get('id', '')}\n\n"
-        f"Source: {info['base']}\n\n{release.get('notes', '')}\n"
-    )
-    (output / "release-notes.md").write_text(notes)
 
 
 def extract_hexrays_installer(installer_path, content, env):
@@ -773,7 +634,7 @@ def build(cfg, source, output, version, systems, *, magnet="", torrent="", date=
     ):
         raise ValueError("Invalid build platform selection")
     base_env = os.environ.copy()
-    for secret in ("GH_TOKEN", "SOURCE_TOKEN", "GITHUB_TOKEN", "STENCIL_COOKIE"):
+    for secret in ("GH_TOKEN", "SOURCE_TOKEN", "GITHUB_TOKEN"):
         base_env.pop(secret, None)
     if spec.get("dependencies"):
         run("sudo", "apt-get", "update", env=base_env)
@@ -793,9 +654,6 @@ def build(cfg, source, output, version, systems, *, magnet="", torrent="", date=
                 f"::warning title=Sublime update skipped::{message}",
                 flush=True,
             )
-        return
-    if source_type == "stencil":
-        build_stencil(cfg, output, version, systems)
         return
     if source_type == "hexrays":
         for system in systems:

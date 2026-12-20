@@ -333,33 +333,11 @@ packages:
         name: nordvpn-v{version}-linux-arm64.tar.gz
 
   tern:
-    repo: divyam234/nix-pkgs
+    source: stencil
     file: pkgs/tern/source.json
-    tagPrefix: tern-v
-    publish:
-      source:
-        type: stencil
-        url: https://build.stencil.so
-        product: tern
-        secret: STENCIL_COOKIE
-        arches:
-          x86_64-linux: x86_64
-          aarch64-linux: arm64
-      build:
-        type: import
-      archive:
-        root: tern
-        required: [tern]
-      update:
-        build: true
-    release:
-      source: list
-      includePrereleases: true
-      tagPattern: '^tern-v[0-9]+\.[0-9]+\.[0-9]+$'
-    version:
-      source: tag
-    assets:
-      x86_64-linux:
-        name: Tern-{version}-linux-x86_64.tar.gz
-      aarch64-linux:
-        name: Tern-{version}-linux-arm64.tar.gz
+    url: https://build.stencil.so
+    product: tern
+    channel: stable
+    targets:
+      x86_64-linux: linux-x86_64
+      aarch64-linux: linux-arm64

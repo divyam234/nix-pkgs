@@ -109,7 +109,7 @@ uv run --with pyyaml --with semver==3.0.4 python scripts/update-releases.py \
 `--build` builds changed packages, including VLC if it changed. To validate only
 selected packages, invoke `scripts/update-releases.py` directly with their names.
 
-`publish.yml` drives all shared publishers (rclone, NordVPN, IDA Pro, Tern, and Sublime)
+`publish.yml` drives all shared publishers (rclone, NordVPN, IDA Pro, and Sublime)
 from the `publish:` schema in `updates.yml`. The scheduled workflow runs daily,
 and manual runs support `package`, `version`, `build_only`, and `force` inputs. Scheduled runs always use `force: false`. Published releases are
 verified before upload; `update.yml` updates their package pins like other

@@ -46,7 +46,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           SOURCE_TOKEN: ${{ secrets.PAT_TOKEN }}
-          STENCIL_COOKIE: ${{ secrets.STENCIL_COOKIE }}
           PACKAGE_INPUT: ${{ inputs.package || 'all' }}
           VERSION_INPUT: ${{ inputs.version }}
           BUILD_ONLY: ${{ inputs.build_only == true }}
@@ -107,7 +106,6 @@ jobs:
           DATE: ${{ matrix.date }}
           GH_TOKEN: ${{ github.token }}
           SOURCE_TOKEN: ${{ secrets.PAT_TOKEN }}
-          STENCIL_COOKIE: ${{ secrets.STENCIL_COOKIE }}
         run: |
           set -euo pipefail
           args=(

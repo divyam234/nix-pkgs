@@ -321,6 +321,55 @@ class MetadataTests(unittest.TestCase):
             {"version": "1.0.0-unstable-2026-12-15", "rev": "new", "hash": "new-hash"},
         )
 
+    def test_stencil(self):
+        self.write({"version": "0.9.60", "sources": {}})
+        manifest = updater.load_manifest(updater.REPO_ROOT / "updates.yml")
+        config = {**manifest["tern"], "file": "source.json"}
+        hash_value = "sha256-" + "A" * 43 + "="
+
+        def fake_fetch(url):
+            if "linux-x86_64" in url:
+                return {
+                    "build": {"version": "1.0.0", "channel": "stable"},
+                    "file": {
+                        "name": "Tern-1.0.0-linux-x86_64.tar.gz",
+                        "sha256": "00" * 32,
+                    },
+                    "download": "https://dl.stencil.so/builds/tern/1/Tern-1.0.0-linux-x86_64.tar.gz",
+                }
+            return {
+                "build": {"version": "1.0.0", "channel": "stable"},
+                "file": {
+                    "name": "Tern-1.0.0-linux-arm64.tar.gz",
+                    "sha256": "00" * 32,
+                },
+                "download": "https://dl.stencil.so/builds/tern/1/Tern-1.0.0-linux-arm64.tar.gz",
+            }
+
+        with (
+            patch.object(updater, "fetch_stencil_latest", side_effect=fake_fetch),
+            patch.object(updater, "prefetch_hash", return_value=hash_value),
+        ):
+            update = updater.prepare_update(self.root, "tern", config)
+        self.assert_update(
+            update,
+            {
+                "version": "1.0.0",
+                "sources": {
+                    "x86_64-linux": {
+                        "asset": "Tern-1.0.0-linux-x86_64.tar.gz",
+                        "hash": hash_value,
+                        "url": "https://dl.stencil.so/builds/tern/1/Tern-1.0.0-linux-x86_64.tar.gz",
+                    },
+                    "aarch64-linux": {
+                        "asset": "Tern-1.0.0-linux-arm64.tar.gz",
+                        "hash": hash_value,
+                        "url": "https://dl.stencil.so/builds/tern/1/Tern-1.0.0-linux-arm64.tar.gz",
+                    },
+                },
+            },
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

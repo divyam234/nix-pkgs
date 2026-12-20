@@ -15,6 +15,7 @@
   pipewire,
   sqlite,
   symlinkJoin,
+  appimageTools,
   webkitgtk_4_1,
 }:
 
@@ -28,6 +29,11 @@ let
     sources
     src
     ;
+
+  appimageContents = appimageTools.extract {
+    pname = "sonora";
+    inherit version src;
+  };
 
   # WebKit plays a page's media through GStreamer and aborts its web process
   # when no audio sink element exists. The webkitgtk closure carries only
@@ -53,9 +59,8 @@ gpuiApp {
   pname = "sonora";
   inherit version;
 
-  inherit src;
+  src = appimageContents;
 
-  dontUnpack = true;
   dontConfigure = true;
   dontBuild = true;
   dontStrip = true;
@@ -103,11 +108,11 @@ gpuiApp {
   installPhase = ''
     runHook preInstall
 
-    install -Dm755 "$src" "$out/bin/sonora"
-    install -Dm644 ${./sonora.desktop} "$out/share/applications/sonora.desktop"
+    install -Dm755 usr/bin/sonora "$out/bin/sonora"
+    install -Dm644 sonora.desktop "$out/share/applications/sonora.desktop"
     substituteInPlace "$out/share/applications/sonora.desktop" \
       --replace-fail 'Exec=sonora' "Exec=$out/bin/sonora"
-    install -Dm644 ${./sonora.svg} \
+    install -Dm644 usr/share/icons/hicolor/scalable/apps/sonora.svg \
       "$out/share/icons/hicolor/scalable/apps/sonora.svg"
 
     runHook postInstall

@@ -400,6 +400,9 @@ def prepare_update(repo_root, package_name, config):
     if config.get("source") == "arch-repository":
         return prepare_arch_repository_update(repo_root, package_name, config)
 
+    if config.get("source") == "stencil":
+        return prepare_stencil_update(repo_root, package_name, config)
+
     if config.get("source") == "github-release-flake":
         return prepare_github_release_flake_update(repo_root, package_name, config)
 
@@ -581,6 +584,84 @@ def prepare_arch_repository_update(repo_root, package_name, config):
         text=text,
     )
 
+def fetch_stencil_latest(url):
+    request = urllib.request.Request(
+        url,
+        headers={
+            "Accept": "application/json",
+            "User-Agent": "nix-pkgs-updater/1.0",
+        },
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            return json.load(response)
+    except Exception as error:
+        raise RuntimeError(f"could not read Stencil release metadata {url}: {error}") from error
+
+
+def prepare_stencil_update(repo_root, package_name, config):
+    package_file = repo_root / config["file"]
+    package_text = package_file.read_text()
+    metadata = json.loads(package_text)
+    old_version = metadata["version"]
+
+    base = config.get("url", "https://build.stencil.so").rstrip("/")
+    product = config["product"]
+    channel = config.get("channel", "stable")
+    targets = config["targets"]
+
+    version = None
+    sources = {}
+    for system, target in targets.items():
+        api_url = f"{base}/api/products/{product}/latest/{target}?channel={channel}"
+        data = fetch_stencil_latest(api_url)
+        build = data.get("build") or {}
+        file_info = data.get("file") or {}
+        download = str(data.get("download") or "")
+
+        build_version = str(build.get("version") or "")
+        if not build_version or build.get("channel") != channel:
+            raise RuntimeError(f"unexpected Stencil release metadata for {target}")
+        if version is None:
+            version = build_version
+        elif build_version != version:
+            raise RuntimeError(
+                f"Stencil version mismatch across targets: {version} vs {build_version}"
+            )
+
+        asset_name = str(file_info.get("name") or "")
+        if not re.fullmatch(r"[A-Za-z0-9._+-]+", asset_name):
+            raise RuntimeError(f"invalid Stencil asset name for {target}: {asset_name}")
+        checksum = str(file_info.get("sha256") or "")
+        if not re.fullmatch(r"[0-9a-fA-F]{64}", checksum):
+            raise RuntimeError(f"invalid Stencil SHA-256 for {target}")
+        if not download.startswith("https://"):
+            raise RuntimeError(f"expected HTTPS download URL for {target}")
+
+        expected = "sha256-" + base64.b64encode(bytes.fromhex(checksum)).decode()
+        actual = prefetch_hash(download)
+        if actual != expected:
+            raise RuntimeError(f"Stencil checksum mismatch for {asset_name}")
+        sources[system] = {"asset": asset_name, "hash": actual, "url": download}
+
+    old_semver, new_semver = parse_semver(old_version), parse_semver(version)
+    if old_semver and new_semver and new_semver < old_semver:
+        raise RuntimeError(
+            f"refusing to downgrade {package_name} from {old_version} to {version}"
+        )
+
+    metadata.update(version=version, sources=sources)
+    text = render_metadata(metadata)
+    return PackageUpdate(
+        name=package_name,
+        file=package_file,
+        old_version=old_version,
+        new_version=version,
+        tag=f"v{version}",
+        sources=sources,
+        changed=text != package_text,
+        text=text,
+    )
 
 def flake_release_pattern(input_name, repo):
     return re.compile(
