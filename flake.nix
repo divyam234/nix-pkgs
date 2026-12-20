@@ -91,6 +91,9 @@
             overlays = [ self.overlays.default ];
           };
           customPackages = self.overlays.default pkgs prev;
+          availablePackages = nixpkgs.lib.filterAttrs (
+            _name: pkg: nixpkgs.lib.meta.availableOn pkgs.stdenv.hostPlatform pkg
+          ) customPackages;
           # Both Tern variants install bin/tern.
           packageNames = builtins.filter (
             name:
@@ -99,14 +102,13 @@
               "tern-headless"
               "umbriel"
             ])
-            && nixpkgs.lib.meta.availableOn pkgs.stdenv.hostPlatform customPackages.${name}
-          ) (builtins.attrNames customPackages);
+          ) (builtins.attrNames availablePackages);
         in
-        customPackages
+        availablePackages
         // {
           all = pkgs.symlinkJoin {
             name = "all-packages";
-            paths = map (name: customPackages.${name}) packageNames;
+            paths = map (name: availablePackages.${name}) packageNames;
           };
           default = customPackages.opencode;
         }
