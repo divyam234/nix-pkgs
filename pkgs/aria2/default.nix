@@ -1,5 +1,4 @@
 {
-  lib,
   aria2,
   mimalloc,
 }:

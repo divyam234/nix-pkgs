@@ -21,7 +21,7 @@ Replace `rclone` with any package below.
 Build them explicitly with `nix build .#aria2`, `nix build .#luciole` or `nix build .#umbriel`.
 
 `aria2` extends nixpkgs' source build with locally maintained
-[Aria2-Pro-Core patches](pkgs/aria2/patches/README.md) and mimalloc.
+Aria2-Pro-Core patches and mimalloc.
 The patches do not receive automatic tag updates.
 
 ## Rclone modules
