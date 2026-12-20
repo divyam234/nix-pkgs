@@ -14,10 +14,4 @@ aria2.overrideAttrs (old: {
   ];
   buildInputs = (old.buildInputs or [ ]) ++ [ mimalloc ];
   configureFlags = (old.configureFlags or [ ]) ++ [ "--with-mimalloc" ];
-
-  meta = old.meta // {
-    description = "Aria2 with Aria2-Pro-Core enhanced feature patches";
-    homepage = "https://github.com/antman666/Aria2-Pro-Core";
-    license = lib.licenses.gpl3Plus;
-  };
 })
