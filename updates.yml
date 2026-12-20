@@ -94,14 +94,6 @@ packages:
       args: [--version]
       expectedOutput: '{version}'
 
-  vela-player:
-    source: github-tag
-    repo: stanotermans/vlcmediaplayerv2
-    file: pkgs/vela-player/source.json
-    tagPrefix: v
-    version:
-      source: tag
-
   zed-editor:
     repo: zed-industries/zed
     file: pkgs/zed-editor/source.json

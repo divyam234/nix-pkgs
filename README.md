@@ -15,10 +15,10 @@ Replace `rclone` with any package below.
 
 `antigravity-cli` (`agy`), `aria2`, `brave`, `bun`, `codeforge`, `denial` (ARM64),
 `hydra`, `luciole`, `mcontrolcenter`, `nordvpn`, `opencode`, `pdfcraft`,
-`rclone`, `restic`, `sonora`, `sublime`, `tern`, `umbriel`, `vela-player`, `zed-editor`, `zjstatus`.
+`rclone`, `restic`, `sonora`, `sublime`, `tern`, `umbriel`, `zed-editor`, `zjstatus`.
 
-`nix build .#all` excludes Luciole, Umbriel and Vela Player to avoid lengthy source builds in CI.
-Build them explicitly with `nix build .#luciole`, `nix build .#umbriel` or `nix build .#vela-player`.
+`nix build .#all` excludes Luciole and Umbriel to avoid lengthy source builds in CI.
+Build them explicitly with `nix build .#luciole` or `nix build .#umbriel`.
 
 ## Rclone modules
 

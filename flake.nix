@@ -91,15 +91,13 @@
             overlays = [ self.overlays.default ];
           };
           customPackages = self.overlays.default pkgs prev;
-          # Both Tern variants install bin/tern. Vela Player is excluded from
-          # the aggregate check build because it is a full source build.
+          # Both Tern variants install bin/tern.
           packageNames = builtins.filter (
             name:
             !(builtins.elem name [
               "luciole"
               "tern-headless"
               "umbriel"
-              "vela-player"
             ])
             && nixpkgs.lib.meta.availableOn pkgs.stdenv.hostPlatform customPackages.${name}
           ) (builtins.attrNames customPackages);
