@@ -112,6 +112,7 @@ gpuiApp {
     install -Dm644 sonora.desktop "$out/share/applications/sonora.desktop"
     substituteInPlace "$out/share/applications/sonora.desktop" \
       --replace-fail 'Exec=sonora' "Exec=$out/bin/sonora"
+    sed -i '/^X-AppImage-/d' "$out/share/applications/sonora.desktop"
     install -Dm644 usr/share/icons/hicolor/scalable/apps/sonora.svg \
       "$out/share/icons/hicolor/scalable/apps/sonora.svg"
 
