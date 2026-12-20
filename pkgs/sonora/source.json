@@ -1,13 +1,13 @@
 {
-  "version": "0.55.0",
+  "version": "0.55.1",
   "sources": {
     "x86_64-linux": {
-      "asset": "sonora-v0.55.0-x86_64.AppImage",
-      "hash": "sha256-Ra2w8+zpHoxFwk9vgnqtyn/Lnmpu3OgfDK0+ghZNfDU="
+      "asset": "sonora-v0.55.1-x86_64-unknown-linux-gnu",
+      "hash": "sha256-U/2XLn8RXB76U5KAuusbNA/pd9ppGc16Jp4QlsyfQhA="
     },
     "aarch64-linux": {
-      "asset": "sonora-v0.55.0-aarch64.AppImage",
-      "hash": "sha256-19zD8sORiLUPz0jUipbBTgpiy2HDbt83IX/xeqFnhx8="
+      "asset": "sonora-v0.55.1-aarch64-unknown-linux-gnu",
+      "hash": "sha256-cnQBqOm2NMYDCFtFCjPvgNyQm7SEvAxIY2pIkTpTEL0="
     }
   }
 }

@@ -3,13 +3,13 @@
   "sources": {
     "x86_64-linux": {
       "asset": "Tern-1.0.0-linux-x86_64.tar.gz",
-      "hash": "sha256-SmlT3fDlO0rqOU1bxh2uTlErtcYV4qJ5vdi2roCMEPg=",
-      "url": "https://dl.stencil.so/builds/tern/20261220-081052-ef77f5c/Tern-1.0.0-linux-x86_64.tar.gz"
+      "hash": "sha256-2TnacVwsRalZentFTJZXa5iWHPOJ9MnLTRVA/LqrlEM=",
+      "url": "https://dl.stencil.so/builds/tern/20261220-103148-02e75c1/Tern-1.0.0-linux-x86_64.tar.gz"
     },
     "aarch64-linux": {
       "asset": "Tern-1.0.0-linux-arm64.tar.gz",
-      "hash": "sha256-f9lr25DE201NRHiLp8sARTjmUrTppY/6LMb1FmjW2ic=",
-      "url": "https://dl.stencil.so/builds/tern/20261220-081052-ef77f5c/Tern-1.0.0-linux-arm64.tar.gz"
+      "hash": "sha256-gb9RYzA08ZKEs+rpwXJnWHyzspj08kaZrczXZTLBgk0=",
+      "url": "https://dl.stencil.so/builds/tern/20261220-103148-02e75c1/Tern-1.0.0-linux-arm64.tar.gz"
     }
   }
 }
