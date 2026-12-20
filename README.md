@@ -20,6 +20,10 @@ Replace `rclone` with any package below.
 `nix build .#all` excludes Luciole and Umbriel to avoid lengthy source builds in CI.
 Build them explicitly with `nix build .#luciole` or `nix build .#umbriel`.
 
+`aria2` extends nixpkgs' source build with locally maintained
+[Aria2-Pro-Core patches](pkgs/aria2/patches/README.md) and mimalloc.
+The patches do not receive automatic tag updates.
+
 ## Rclone modules
 
 NixOS and Home Manager rclone module documentation is in [modules/rclone/README.md](modules/rclone/README.md).
@@ -77,7 +81,7 @@ Sublime is updated in-tree through the shared publisher workflow.
 Run the release metadata regression tests with:
 
 ```sh
-uv run --with pyyaml --with semver==3.0.4 python -m unittest discover -s scripts/tests -v
+uv run --with pyyaml --with semver python -m unittest discover -s scripts/tests -v
 ```
 
 Luciole and Umbriel use their upstream Nix packages and Home Manager modules,
@@ -87,14 +91,14 @@ updates the corresponding input URLs, and refreshes their lock entries.
 Prereleases and development commits are excluded. To update them manually:
 
 ```sh
-uv run --with pyyaml --with semver==3.0.4 python scripts/update-releases.py updates.yml luciole umbriel
+uv run --with pyyaml --with semver python scripts/update-releases.py updates.yml luciole umbriel
 ```
 
 To update flake inputs and package versions/hashes manually:
 
 ```sh
 nix flake update
-uv run --with pyyaml --with semver==3.0.4 python scripts/update-releases.py updates.yml
+uv run --with pyyaml --with semver python scripts/update-releases.py updates.yml
 ```
 
 The scheduled package updater does the same. Rclone schema regeneration still
@@ -102,7 +106,7 @@ builds rclone when its version changes, keeping the module options in sync.
 Validation remains opt-in:
 
 ```sh
-uv run --with pyyaml --with semver==3.0.4 python scripts/update-releases.py \
+uv run --with pyyaml --with semver python scripts/update-releases.py \
   updates.yml --check --build --smoke-test
 ```
 

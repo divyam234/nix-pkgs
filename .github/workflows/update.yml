@@ -38,7 +38,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: >-
-          uv run --with pyyaml --with semver==3.0.4 python -B scripts/update-releases.py
+          uv run --with pyyaml --with semver python -B scripts/update-releases.py
           updates.yml
 
       - name: Commit package updates

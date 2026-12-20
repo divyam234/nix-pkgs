@@ -1,43 +1,23 @@
 {
   lib,
-  stdenvNoCC,
-  githubReleaseSource,
+  aria2,
+  mimalloc,
 }:
 
-let
-  inherit
-    (githubReleaseSource {
-      release = ./source.json;
-      repo = "antman666/Aria2-Pro-Core";
-    })
-    version
-    sources
-    src
-    ;
-in
-stdenvNoCC.mkDerivation {
-  pname = "aria2";
-  inherit version;
+aria2.overrideAttrs (old: {
+  patches = (old.patches or [ ]) ++ [
+    ./patches/0001-options-unlock-connection-per-server-limit.patch
+    ./patches/0002-download-retry-on-slow-speed-and-reset.patch
+    ./patches/0003-option-add-option-to-retry-on-http-4xx.patch
+    ./patches/0004-option-add-option-to-disable-want-digest-header.patch
+    ./patches/0005-add-option-to-enable-mimalloc.patch
+  ];
+  buildInputs = (old.buildInputs or [ ]) ++ [ mimalloc ];
+  configureFlags = (old.configureFlags or [ ]) ++ [ "--with-mimalloc" ];
 
-  inherit src;
-
-  sourceRoot = ".";
-
-  dontConfigure = true;
-  dontBuild = true;
-
-  installPhase = ''
-    runHook preInstall
-    install -Dm755 aria2c "$out/bin/aria2c"
-    runHook postInstall
-  '';
-
-  meta = {
-    description = "Aria2 static binary with enhanced feature patches";
+  meta = old.meta // {
+    description = "Aria2 with Aria2-Pro-Core enhanced feature patches";
     homepage = "https://github.com/antman666/Aria2-Pro-Core";
     license = lib.licenses.gpl3Plus;
-    maintainers = [ ];
-    mainProgram = "aria2c";
-    platforms = builtins.attrNames sources;
   };
-}
+})
