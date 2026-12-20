@@ -17,8 +17,8 @@ Replace `rclone` with any package below.
 `hydra`, `luciole`, `mcontrolcenter`, `nordvpn`, `opencode`, `pdfcraft`,
 `rclone`, `restic`, `sonora`, `sublime`, `tern`, `umbriel`, `zed-editor`, `zjstatus`.
 
-`nix build .#all` excludes Luciole and Umbriel to avoid lengthy source builds in CI.
-Build them explicitly with `nix build .#luciole` or `nix build .#umbriel`.
+`nix build .#all` excludes aria2, Luciole and Umbriel to avoid lengthy source builds in CI.
+Build them explicitly with `nix build .#aria2`, `nix build .#luciole` or `nix build .#umbriel`.
 
 `aria2` extends nixpkgs' source build with locally maintained
 [Aria2-Pro-Core patches](pkgs/aria2/patches/README.md) and mimalloc.

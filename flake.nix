@@ -98,6 +98,7 @@
           packageNames = builtins.filter (
             name:
             !(builtins.elem name [
+              "aria2"
               "luciole"
               "tern-headless"
               "umbriel"
