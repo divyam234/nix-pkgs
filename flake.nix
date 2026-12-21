@@ -11,17 +11,12 @@
       url = "github:noctalia-dev/umbriel/v1.1.0";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    home-manager = {
-      url = "github:nix-community/home-manager";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
   };
 
   outputs =
     {
       self,
       nixpkgs,
-      home-manager,
       luciole,
       umbriel,
     }:
@@ -53,7 +48,6 @@
         imports = [
           self.homeManagerModules.luciole
           self.homeManagerModules.umbriel
-          self.homeManagerModules.rclone
         ];
         nixpkgs.overlays = [ self.overlays.default ];
       };
@@ -68,18 +62,6 @@
       };
 
       nixosModules.umbriel = umbriel.nixosModules.default;
-
-      nixosModules.rclone = { lib, pkgs, ... }: {
-        imports = [ ./modules/rclone.nix ];
-        programs.rclone.package = lib.mkDefault self.packages.${pkgs.stdenv.hostPlatform.system}.rclone;
-      };
-
-      homeManagerModules.rclone = { lib, pkgs, ... }: {
-        imports = [ ./modules/rclone-home.nix ];
-        programs.rclone.package = lib.mkDefault self.packages.${pkgs.stdenv.hostPlatform.system}.rclone;
-      };
-
-      lib.rclone = import ./lib/rclone-schema.nix { lib = nixpkgs.lib; };
 
       packages = forAllSystems (
         system:
@@ -112,18 +94,6 @@
             paths = map (name: availablePackages.${name}) packageNames;
           };
           default = customPackages.opencode;
-        }
-      );
-
-      checks = forAllSystems (
-        system:
-        import ./checks {
-          inherit
-            self
-            nixpkgs
-            home-manager
-            system
-            ;
         }
       );
 

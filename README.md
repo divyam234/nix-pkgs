@@ -24,13 +24,9 @@ Build them explicitly with `nix build .#aria2`, `nix build .#luciole` or `nix bu
 Aria2-Pro-Core patches and mimalloc.
 The patches do not receive automatic tag updates.
 
-## Rclone modules
-
-NixOS and Home Manager rclone module documentation is in [modules/rclone/README.md](modules/rclone/README.md).
-
 ## Home Manager
 
-Import `homeManagerModules.default` to load the Luciole, Umbriel and Rclone
+Import `homeManagerModules.default` to load the Luciole and Umbriel
 modules and apply the default overlay automatically:
 
 ```nix
@@ -45,6 +41,9 @@ Individual modules remain available. If using Home Manager with
 `home-manager.useGlobalPkgs = true` on NixOS, configure the overlay at the
 NixOS level and import the individual Home Manager modules instead.
 For Umbriel NixOS session and portal integration, use `nixosModules.umbriel`.
+
+For rclone, use Home Manager's built-in `programs.rclone` module. The default
+overlay supplies this flake's rclone package; no custom rclone module is needed.
 ## Add a package
 
 Create `pkgs/<name>/default.nix`; the overlay and flake packages discover it
@@ -101,9 +100,7 @@ nix flake update
 uv run --with pyyaml --with semver python scripts/update-releases.py updates.yml
 ```
 
-The scheduled package updater does the same. Rclone schema regeneration still
-builds rclone when its version changes, keeping the module options in sync.
-Validation remains opt-in:
+The scheduled package updater does the same. Validation remains opt-in:
 
 ```sh
 uv run --with pyyaml --with semver python scripts/update-releases.py \
