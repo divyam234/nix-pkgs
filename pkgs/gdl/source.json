@@ -3,11 +3,11 @@
   "sources": {
     "x86_64-linux": {
       "asset": "gdl_Linux_x86_64.tar.gz",
-      "hash": "sha256-62wh9qPCR6E4MRk2pFkVGCvp1ZVga+mXTAK0VQkz0Gc="
+      "hash": "sha256-EnWq45hDjk5+EYA96uN/mpf1ilQRrjC9GTtgbZL85xY="
     },
     "aarch64-linux": {
       "asset": "gdl_Linux_arm64.tar.gz",
-      "hash": "sha256-2aYxq8OM5Ncngixy/VrNbP4g6PJ3qXhqOyMWvnxMYdk="
+      "hash": "sha256-Z/iK8lLIvdFDB126HbsumbWoYT8QdIr4/GUIHP8EBcA="
     }
   }
 }
