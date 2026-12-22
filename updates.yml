@@ -143,17 +143,17 @@ packages:
       args: [--version]
       expectedOutput: '{version}'
 
-  hydra:
-    repo: divyam234/hydra
-    file: pkgs/hydra/source.json
+  gdl:
+    repo: divyam234/gdl
+    file: pkgs/gdl/source.json
     tagPrefix: v
     version:
       source: tag
     assets:
       x86_64-linux:
-        name: hydra_Linux_x86_64.tar.gz
+        name: gdl_Linux_x86_64.tar.gz
       aarch64-linux:
-        name: hydra_Linux_arm64.tar.gz
+        name: gdl_Linux_arm64.tar.gz
 
   opencode:
     source: npm

@@ -1,0 +1,13 @@
+{
+  "version": "1.1.0",
+  "sources": {
+    "x86_64-linux": {
+      "asset": "gdl_Linux_x86_64.tar.gz",
+      "hash": "sha256-cPlugJ3oIK0xLsP60KzobIowhMFQORidSUw9aH4eeLw="
+    },
+    "aarch64-linux": {
+      "asset": "gdl_Linux_arm64.tar.gz",
+      "hash": "sha256-HrAjVcTg9h0kSSTY/qI/LqZ76aXBOAtrZri8UzYet6w="
+    }
+  }
+}
