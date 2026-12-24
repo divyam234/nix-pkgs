@@ -30,8 +30,7 @@
       },
       "validation": {
         "offset": "0065671a",
-        "func_size": 61,
-        "body": "415741565389d34989f64989ff6a185fe8316e2800488d0d1a632a004889084c8978084c897010488d3d589d4f004889c689da5b415e415fe9ffffe0ffccc3cc6a185ee9aed5cbff4889f8488b7f10ff6008534889fbe8d772deff6a385e4889df5be98fd5cbffcc6a0158f00fc1473085c075094883c710e929822800c3534889fbe88572deff6a405e4889df5be963d5cbff488b0554b32e004885c00f8497010000554157415641554154534883ec384889f34989ffffd04885c00f846a0100004989c60f57c04989e4410f29042449836424100031ed41833f00"
+        "func_size": 61
       },
       "patches": [
         {
@@ -171,8 +170,7 @@
       },
       "validation": {
         "offset": "00620362",
-        "func_size": 61,
-        "body": "415741565389d34989f64989ff6a185fe889cd2f00488d0d02c531004889084c8978084c897010488d3d900257004889c689da5b415e415fe9c5c0e0ffccc3cc6a185ee97657cfff4889f8488b7f10ff6008534889fbe8971fe0ff6a385e4889df5be95757cfffcc6a0158f00fc1473085c075094883c710e9a1e12f00c3534889fbe8451fe0ff6a405e4889df5be92b57cfff488b057c1836004885c00f8497010000554157415641554154534883ec384889f34989ffffd04885c00f846a0100004989c60f57c04989e4410f29042449836424100031ed41833f00"
+        "func_size": 61
       },
       "patches": [
         {
@@ -281,8 +279,7 @@
           "based_on": "cross-arch match from x64 4215 entry: shared string xrefs per function, 5000/15000 pair for persistent checks; byte-verified by nix precondition check. Future builds: retargeted same-arch by gen_patches.py (arm_strings/arm_call_timeout locators)",
           "validation": {
             "offset": "0067c4b8",
-            "func_size": 80,
-            "body": "fd7bbda9f50b00f9f44f02a9fd030091f403022af30301aaf50300aa112c0094e10315aae20313aad4000034e303142af44f42a9f50b40f9fd7bc3a8f239fb17f44f42a9f50b40f9fd7bc3a8ec39fb17fd7bbea9f44f01a9fd0300919e020094e10313aab4000034e203142af44f41a9fd7bc2a8cf39fb17f44f41a9fd7bc2a8ca39fb17fd7bbea9f44f01a9fd03009191020094e10313aab4000034e203142af44f41a9fd7bc2a89339fb17f44f41a9fd7bc2a88e39fb17c8200090e10300aa08e541f9e00308aa01000014fd7bbea9f44f01a9fd030091f40301aa"
+            "func_size": 80
           },
           "patches": [
             {

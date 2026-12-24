@@ -26,28 +26,20 @@ under ``arches`` in patches.json) from the reference version's ARM entry, so
 both arches move to the new build in one invocation. ``--arm-only`` retargets
 just the ARM entry of an already-existing version entry.
 
-Method (per site kind):
+Method (same scheme on both arches; same-arch only, cross-arch bodies
+never match):
 
-* ``anchor`` (shared validation function): masked 220B body search.
-* ``nop-call``: masked pre/post context search around the 5-byte call, then
-  verify the call resolves to the anchor entry. Fallback: score every caller
-  of the anchor by context similarity and take the best pair.
-* ``entry-ret0``: string-xref location (see below), on both arches.
+* ``entry-ret0``: score eh_frame function ranges by the distinctive
+  string xrefs recorded in each patch's ``locator_strings`` field (must
+  be the unique best, primary string present).
+* ``nop-call``: the 5000ms/15000ms call pair to one small anchor
+  function (timeouts in each patch's ``call_timeout`` field); the pair's
+  common target is the anchor (``validation``).
 
-RIP-relative rel32/disp32 bytes are masked at search time, so only real code
-drift can break a match. Every located site is re-verified: pristine bytes
-are snapshotted as the new entry's ``original`` field, and the nix build
-precondition-checks them before patching.
-
-Both arches primarily use the same locator scheme (same-arch only;
-cross-arch bodies never match): ``entry-ret0`` functions are located by
-scoring eh_frame function ranges by the distinctive string xrefs recorded
-in each patch's ``locator_strings`` field (must be the unique best, primary
-string present); the two ``nop-call`` sites are the 5000ms/15000ms call
-pair to one small anchor function (timeouts in each patch's
-``call_timeout`` field). String location is the only entry-ret0 path on
-both arches: if it cannot match uniquely, generation fails loudly rather
-than guessing. The ARM scan is pure-stdlib AArch64 decoding
+If either cannot match uniquely, generation fails loudly rather than
+guessing. Every located site's pristine bytes are snapshotted as the new
+entry's ``original`` field, and the nix build precondition-checks them
+before patching. The ARM scan is pure-stdlib AArch64 decoding
 (ADRP/ADD/MOVZ/BL); the x64 scan uses capstone.
 """
 
@@ -68,9 +60,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_JSON = os.path.join(HERE, "patches.json")
 CACHE_DIR = os.path.expanduser("~/.cache/sublime-patchgen")
 
-REX_PREFIXES = {0x40, 0x41, 0x44, 0x45, 0x48, 0x49, 0x4C, 0x4D}
-MODRM_OPS = {0x8D, 0x8B, 0x89, 0x8F, 0x03, 0x0B, 0x33, 0x3B, 0x2B, 0x23, 0x39, 0x63}
-NOP_WINDOWS = [(-48, 16), (-40, 16), (-32, 12), (-24, 12)]
 
 
 def log(msg: str) -> None:
@@ -92,167 +81,6 @@ def exec_delta(data: bytes) -> int:
         if p_type == 1 and (p_flags & 1) and (p_flags & 4):  # PT_LOAD, X+R
             return p_vaddr - p_offset
     raise ValueError("no executable PT_LOAD segment found")
-
-
-def mask_bytes(data: bytes) -> list:
-    """Mask RIP-relative rel32/disp32 fields; returns bytes/None list."""
-    out: list = []
-    i, n = 0, len(data)
-    while i < n:
-        b = data[i]
-        if b in (0xE8, 0xE9) and i + 4 < n:
-            out += [b, None, None, None, None]
-            i += 5
-            continue
-        if b == 0x0F and i + 1 < n and 0x80 <= data[i + 1] <= 0x8F and i + 5 < n:
-            out += [b, data[i + 1], None, None, None, None]
-            i += 6
-            continue
-        j = i
-        if data[j] in REX_PREFIXES and j + 1 < n:
-            j += 1
-        op = data[j]
-        if op in MODRM_OPS and j + 1 < n and (data[j + 1] & 0xC7) == 0x05 and j + 5 < n:
-            out += list(data[i : j + 2]) + [None] * 4
-            i = j + 6
-            continue
-        if op == 0xFF and j + 1 < n and (data[j + 1] & 0xC7) == 0x05 and j + 5 < n:
-            out += list(data[i : j + 2]) + [None] * 4
-            i = j + 6
-            continue
-        if op == 0xC7 and j + 1 < n and (data[j + 1] & 0xC7) == 0x05 and j + 9 < n:
-            out += list(data[i : j + 2]) + [None] * 4 + list(data[j + 6 : j + 10])
-            i = j + 10
-            continue
-        out.append(b)
-        i += 1
-    return out
-
-
-def compile_masked(masked: list) -> "re.Pattern[bytes]":
-    parts = [b"." if x is None else re.escape(bytes([x])) for x in masked]
-    return re.compile(b"".join(parts), re.DOTALL)
-
-
-def find_all(blob: bytes, masked: list, cap: int = 8) -> list[int]:
-    rx = compile_masked(masked)
-    hits = []
-    for m in rx.finditer(blob):
-        hits.append(m.start())
-        if len(hits) >= cap:
-            break
-    return hits
-
-
-def fixed_count(masked: list) -> int:
-    return sum(1 for x in masked if x is not None)
-
-
-def callers_of(blob: bytes, target: int) -> list[int]:
-    hits = []
-    for i in range(len(blob) - 5):
-        if (
-            blob[i] == 0xE8
-            and struct.unpack_from("<i", blob, i + 1)[0] + i + 5 == target
-        ):
-            hits.append(i)
-    return hits
-
-
-# --------------------------------------------------------------------------
-# locating
-# --------------------------------------------------------------------------
-
-
-def locate_anchor(blob: bytes, body_hex: str) -> tuple[int | None, str]:
-    body = bytes.fromhex(body_hex)
-    for start, length in [(0, 220), (0, 128), (0, 96)]:
-        masked = mask_bytes(body[start : start + length])
-        if fixed_count(masked) < 40:
-            continue
-        hits = find_all(blob, masked, cap=4)
-        if len(hits) == 1:
-            return hits[0], f"window[{start}:{start + length}] unique"
-    return None, "no unique window hit"
-
-
-
-
-def context_score(blob: bytes, at_call: int, before_hex: str, after_hex: str) -> float:
-    """Fraction of *fixed* (non-RIP-relative) context bytes matching."""
-    before, after = bytes.fromhex(before_hex), bytes.fromhex(after_hex)
-    masked = mask_bytes(before + b"\xe8\x00\x00\x00\x00" + after)
-    base = at_call - len(before)
-    if base < 0 or base + len(masked) > len(blob):
-        return 0.0
-    fixed = total = 0
-    for i, m in enumerate(masked):
-        if m is None:
-            continue
-        total += 1
-        if blob[base + i] == m:
-            fixed += 1
-    return fixed / total if total else 0.0
-
-
-def locate_nops(
-    blob: bytes, anchor: int, nop_specs: list[dict]
-) -> tuple[dict[str, int], list[str]]:
-    """Locate nop-call sites; verify each resolves to the anchor entry."""
-    report: list[str] = []
-    found: dict[str, int] = {}
-    callers = callers_of(blob, anchor)
-    report.append(f"anchor 0x{anchor:08x} has {len(callers)} callers")
-    for spec in nop_specs:
-        name = spec["name"]
-        before, after = (
-            bytes.fromhex(spec["context_before"]),
-            bytes.fromhex(spec["context_after"]),
-        )
-        hit = None
-        for pre, post in NOP_WINDOWS:
-            # e8 opcode stays fixed; mask_bytes wildcards only its rel32.
-            pat = mask_bytes(before[pre:] + b"\xe8\x00\x00\x00\x00" + after[:post])
-            hits = [h + len(before[pre:]) for h in find_all(blob, pat, cap=6)]
-            hits = [h for h in hits if blob[h] == 0xE8]
-            if len(hits) == 1:
-                hit = hits[0]
-                report.append(f"{name}: direct window({pre}:+{post}) -> 0x{hit:08x}")
-                break
-        if hit is None:
-            scored = sorted(
-                (
-                    (
-                        context_score(
-                            blob, c, spec["context_before"], spec["context_after"]
-                        ),
-                        c,
-                    )
-                    for c in callers
-                ),
-                reverse=True,
-            )
-            top = scored[:4]
-            log(
-                f"[nop:{name}] fallback scores "
-                + ", ".join(f"0x{c:08x}={s:.3f}" for s, c in top)
-            )
-            report.append(f"{name}: fallback, best 0x{top[0][1]:08x}={top[0][0]:.3f}")
-            if top and top[0][0] >= 0.90 and top[0][1] not in found.values():
-                hit = top[0][1]
-        if hit is None:
-            raise SystemExit(f"FAILED to locate nop site {name}")
-        rel = struct.unpack_from("<i", blob, hit + 1)[0]
-        if hit + 5 + rel != anchor:
-            raise SystemExit(
-                f"nop site {name} @0x{hit:08x} calls 0x{hit + 5 + rel:08x}, "
-                f"not anchor 0x{anchor:08x}"
-            )
-        report.append(f"{name}: 0x{hit:08x} calls anchor OK")
-        found[name] = hit
-    if len(set(found.values())) != len(found):
-        raise SystemExit(f"nop sites collided: {found}")
-    return found, report
 
 
 # --------------------------------------------------------------------------
@@ -706,7 +534,6 @@ def build_arm_entry(ref: dict, ref_version: str, new_version: str, tarball: str)
         "validation": {
             "offset": f"{anchor_off:08x}",
             "func_size": anchor_rng[1] - anchor_rng[0],
-            "body": blob[anchor_off : anchor_off + (anchor_rng[1] - anchor_rng[0])].hex(),
         },
         "patches": [],
     }
@@ -789,12 +616,6 @@ def cmd_update(args: argparse.Namespace) -> int:
     log(f"[elf] exec fileoff->vaddr delta: +0x{delta:x}")
 
     tmp_path = _write_temp(blob, args.new_version)
-    # anchor first: nop sites must resolve to it
-    anchor_body = ref["validation"]["body"]
-    anchor, anchor_ev = locate_anchor(blob, anchor_body)
-    if anchor is None:
-        raise SystemExit(f"anchor not found: {anchor_ev}")
-    log(f"[anchor] validation -> 0x{anchor:08x} ({anchor_ev})")
 
     new_entry: dict = {
         "build": args.new_version,
@@ -809,8 +630,8 @@ def cmd_update(args: argparse.Namespace) -> int:
         "patches": [],
     }
 
-    # nop sites (need anchor). Primary: the 5000/15000 timeout call
-    # pair (same scheme as ARM); fallback: masked-body anchor search.
+    # nop sites: the 5000/15000 timeout call pair (same scheme as ARM);
+    # its common target is the anchor. No pair -> fail loudly.
     nop_specs = [p for p in ref["patches"] if p["kind"] == "nop-call"]
     timeouts = {
         p["name"]: _call_timeout(p) or (5000 if i == 0 else 15000)
@@ -822,21 +643,26 @@ def cmd_update(args: argparse.Namespace) -> int:
         blob, tmp_path, wanted, set(timeouts.values())
     )
     pair = _pair_from_records(x64_records, timeouts)
-    # pair anchor is a VA; masked anchor is a file offset -> compare in VA
-    if pair is not None and pair[1] == anchor + delta:
-        nop_hits = {
-            n: pc - delta for n, pc in pair[0].items()
-        }
-        log(
-            "[nop] timeout pair -> "
-            + ", ".join(f"{n}@0x{o:08x}" for n, o in sorted(nop_hits.items()))
+    if pair is None:
+        raise SystemExit(
+            "x64: no unique 5000/15000 timeout call pair found; "
+            "cannot locate persistent-check sites"
         )
-    else:
-        if pair is not None:
-            log("[nop] timeout pair disagrees with masked anchor; falling back")
-        nop_hits, nop_report = locate_nops(blob, anchor, nop_specs)
-        for line in nop_report:
-            log(f"[nop] {line}")
+    anchor = pair[1] - delta  # pair target is a VA; anchor is a file offset
+    anchor_rng = next(
+        (r for r in x64_fdes if r[0] <= pair[1] < r[1]), None
+    )
+    if anchor_rng is None or anchor_rng[1] - anchor_rng[0] > 256:
+        raise SystemExit(
+            f"x64: timeout-pair anchor 0x{pair[1]:x} is not a small "
+            f"function (range={anchor_rng})"
+        )
+    nop_hits = {n: pc - delta for n, pc in pair[0].items()}
+    log(
+        "[nop] timeout pair -> "
+        + ", ".join(f"{n}@0x{o:08x}" for n, o in sorted(nop_hits.items()))
+        + f"; anchor 0x{anchor:08x} (size {anchor_rng[1] - anchor_rng[0]})"
+    )
 
     # entry patches: string location only (same scheme as ARM);
     # _locate_entry_by_strings raises SystemExit if not uniquely matched
@@ -858,14 +684,9 @@ def cmd_update(args: argparse.Namespace) -> int:
         entry_sizes[name] = size
 
     # build the new entry (snapshot pristine bytes as `original`)
-    anchor_rng = next(
-        (r for r in x64_fdes if r[0] <= anchor + delta < r[1]), None
-    )
-    vsize = (anchor_rng[1] - anchor_rng[0]) if anchor_rng else None
     new_entry["validation"] = {
         "offset": f"{anchor:08x}",
-        "func_size": vsize,
-        "body": blob[anchor : anchor + 220].hex(),
+        "func_size": anchor_rng[1] - anchor_rng[0],
     }
     new_entry["mapping"]["validation"] = [
         ref["validation"]["offset"],
