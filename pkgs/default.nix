@@ -28,5 +28,4 @@ packages
   aria2 = pkgs.callPackage ./aria2 { inherit (prev) aria2; };
   bun = pkgs.callPackage ./bun { inherit (prev) bun; };
   tern-headless = callPackage ./tern/headless.nix;
-  sublime = if pkgs.stdenv.hostPlatform.isAarch64 then prev.sublime4 else packages.sublime;
 }

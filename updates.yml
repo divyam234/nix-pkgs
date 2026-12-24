@@ -178,6 +178,7 @@ packages:
         type: sublime
         url: https://www.sublimetext.com/updates/4/stable_update_check
         download: https://download.sublimetext.com/sublime_text_build_{version}_x64.tar.xz
+        download_arm64: https://download.sublimetext.com/sublime_text_build_{version}_arm64.tar.xz
       build:
         type: updater
       update:

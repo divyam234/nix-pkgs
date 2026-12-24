@@ -24,12 +24,24 @@ let
   buildVersion = "4215";
   # License patches live in patches.json, keyed by build version.
   # New versions: uv run pkgs/sublime/gen_patches.py update \
-  #   --ref-version <prev> --new-version <next> --tarball <url> --write
-  # then bump buildVersion below.
+  #   --ref-version <prev> --new-version <next> --tarball <x64-url> \
+  #   --arm-tarball <arm64-url> --write
+  # then bump buildVersion below. (--arm-only retargets aarch64-linux alone.)
   patchData = builtins.fromJSON (builtins.readFile ./patches.json);
   patchEntry =
     patchData.versions.${buildVersion}
       or (throw "sublime: no patch entry for build ${buildVersion} in patches.json");
+  # x64 patches live at the top level of a version entry (gen_patches.py);
+  # other arches carry their own entry (url/sha256/patches) under `arches`,
+  # keyed by Nix system. Never patch a binary with another arch's offsets.
+  archKey = stdenv.hostPlatform.system;
+  archEntry =
+    if archKey == "x86_64-linux" then
+      patchEntry
+    else
+      patchEntry.arches.${archKey}
+        or (throw "sublime: no ${archKey} patches for build ${buildVersion} in patches.json");
+  archPatches = archEntry.patches;
   binaries = [
     "sublime_text"
     "plugin_host-3.14"
@@ -63,8 +75,8 @@ let
     version = buildVersion;
 
     src = fetchurl {
-      url = downloadUrl "x64";
-      sha256 = patchEntry.sha256;
+      url = archEntry.url;
+      sha256 = archEntry.sha256;
     };
 
     dontStrip = true;
@@ -107,10 +119,10 @@ let
             ${lib.concatMapStrings (p: ''
               actual=$(xxd -p -s $((16#${p.offset})) -l ${toString p.length} sublime_text | tr -d '\n')
               if [ "$actual" != "${p.original}" ]; then echo "sublime patch precondition failed for ${p.name} at ${p.offset}: got $actual" >&2; exit 1; fi
-            '') patchEntry.patches}
+            '') archPatches}
             ${lib.concatMapStrings (p: ''
               echo '${p.offset}: ${p.patched}' | xxd -r - sublime_text   # ${p.name}
-            '') patchEntry.patches}
+            '') archPatches}
             runHook postBuild
             # Generate dummy License.sublime_license so parsing succeeds
             cat > License.sublime_license << 'LICEOF'
@@ -150,6 +162,12 @@ let
         "x86_64-linux" = fetchurl {
           url = downloadUrl "x64";
           sha256 = patchEntry.sha256;
+        };
+      }
+      // lib.optionalAttrs (patchEntry ? arches && patchEntry.arches ? "aarch64-linux") {
+        "aarch64-linux" = fetchurl {
+          url = patchEntry.arches."aarch64-linux".url;
+          sha256 = patchEntry.arches."aarch64-linux".sha256;
         };
       };
     };
@@ -202,6 +220,7 @@ stdenv.mkDerivation (_finalAttrs: {
     sourceProvenance = with lib.sourceTypes; [ binaryNativeCode ];
     platforms = [
       "x86_64-linux"
+      "aarch64-linux"
     ];
   };
 })

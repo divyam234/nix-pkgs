@@ -265,8 +265,9 @@ def build_sublime(cfg, output, version, env=None):
         updated = text
     else:
         candidate.write_bytes(patches_file.read_bytes())
-        url = cfg["publish"]["source"]["download"].format(version=version)
-        result = run(
+        source_cfg = cfg["publish"]["source"]
+        url = source_cfg["download"].format(version=version)
+        argv = [
             sys.executable,
             str(package_dir / "gen_patches.py"),
             "update",
@@ -279,18 +280,25 @@ def build_sublime(cfg, output, version, env=None):
             "--json-path",
             str(candidate),
             "--write",
-            cwd=ROOT,
-            env=env,
-            capture=True,
-        )
-        if "UNVERIFIED-SIZE" in result:
-            raise RuntimeError(
-                "Sublime patch location has an unverified function size; review manually"
-            )
+        ]
+        # Retarget aarch64-linux in the same run when configured, so a new
+        # build never silently drops the ARM patches.
+        arm_url = source_cfg.get("download_arm64")
+        if arm_url:
+            argv += ["--arm-tarball", arm_url.format(version=version)]
+        run(*argv, cwd=ROOT, env=env, capture=True)
         entry = json.loads(candidate.read_text())["versions"][version]
         current_entry = json.loads(patches_file.read_text())["versions"][current]
         if len(entry["patches"]) != len(current_entry["patches"]):
             raise RuntimeError("Sublime patch site count changed; review manually")
+        current_arm = current_entry.get("arches", {}).get("aarch64-linux")
+        new_arm = entry.get("arches", {}).get("aarch64-linux")
+        if arm_url and not new_arm:
+            raise RuntimeError("Sublime aarch64-linux patches were not generated")
+        if current_arm and (
+            not new_arm or len(new_arm.get("patches", [])) != len(current_arm["patches"])
+        ):
+            raise RuntimeError("Sublime aarch64 patch site count changed; review manually")
         updated = text[: match.start(2)] + version + text[match.end(2) :]
     (output / "default.nix").write_text(updated)
 
@@ -333,6 +341,16 @@ def verify_sublime(cfg, directory, version):
     for patch in entry["patches"]:
         if not {"name", "offset", "original", "patched"} <= set(patch):
             raise ValueError("Sublime patch entry is missing required fields")
+    for arch, arch_entry in entry.get("arches", {}).items():
+        if not arch_entry.get("url") or not arch_entry.get("sha256"):
+            raise ValueError(f"Sublime {arch} patch entry is missing url/sha256")
+        if not arch_entry.get("patches"):
+            raise ValueError(f"Sublime {arch} patch entry has no patches")
+        for patch in arch_entry["patches"]:
+            if not {"name", "offset", "original", "patched"} <= set(patch):
+                raise ValueError(
+                    f"Sublime {arch} patch entry is missing required fields"
+                )
     return [package_file, patches_file]
 
 

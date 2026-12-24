@@ -115,8 +115,7 @@ jobs:
             --systems "$SYSTEMS"
           )
           if [[ "$SOURCE_TYPE" == "sublime" ]]; then
-            if ! nix shell nixpkgs#radare2 -c \
-              uv run --with pyyaml --with r2pipe python -B \
+            if ! uv run --with pyyaml --with capstone python -B \
               scripts/publish-releases.py build "${args[@]}"; then
               mkdir -p dist
               rm -f dist/default.nix dist/patches.json
