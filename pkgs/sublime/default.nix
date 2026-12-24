@@ -31,16 +31,12 @@ let
   patchEntry =
     patchData.versions.${buildVersion}
       or (throw "sublime: no patch entry for build ${buildVersion} in patches.json");
-  # x64 patches live at the top level of a version entry (gen_patches.py);
-  # other arches carry their own entry (url/sha256/patches) under `arches`,
-  # keyed by Nix system. Never patch a binary with another arch's offsets.
+  # Every arch lives under `arches`, keyed by Nix system; never patch a
+  # binary with another arch's offsets.
   archKey = stdenv.hostPlatform.system;
   archEntry =
-    if archKey == "x86_64-linux" then
-      patchEntry
-    else
-      patchEntry.arches.${archKey}
-        or (throw "sublime: no ${archKey} patches for build ${buildVersion} in patches.json");
+    patchEntry.arches.${archKey}
+      or (throw "sublime: no ${archKey} patches for build ${buildVersion} in patches.json");
   archPatches = archEntry.patches;
   binaries = [
     "sublime_text"
@@ -158,18 +154,9 @@ let
     '';
 
     passthru = {
-      sources = {
-        "x86_64-linux" = fetchurl {
-          url = downloadUrl "x64";
-          sha256 = patchEntry.sha256;
-        };
-      }
-      // lib.optionalAttrs (patchEntry ? arches && patchEntry.arches ? "aarch64-linux") {
-        "aarch64-linux" = fetchurl {
-          url = patchEntry.arches."aarch64-linux".url;
-          sha256 = patchEntry.arches."aarch64-linux".sha256;
-        };
-      };
+      sources = lib.mapAttrs (_arch: entry: fetchurl {
+        inherit (entry) url sha256;
+      }) patchEntry.arches;
     };
   });
 in

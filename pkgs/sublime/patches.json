@@ -4,279 +4,286 @@
   "versions": {
     "4200": {
       "build": "4200",
-      "url": "https://download.sublimetext.com/sublime_text_build_4200_x64.tar.xz",
-      "sha256hex": "36f69c551ad18ee46002be4d9c523fe545d93b67fea67beea731e724044b469f",
-      "sha256": null,
-      "based_on": "stable-4200 reference table (ground truth, byte-verified)",
-      "mapping": {
-        "persistent_license_check_1": [
-          "0x571483"
-        ],
-        "persistent_license_check_2": [
-          "0x57149c"
-        ],
-        "thread_check_license": [
-          "0x586048"
-        ],
-        "thread_license_notification": [
-          "0x58437c"
-        ],
-        "crash_reporter": [
-          "0x8b4b73"
-        ],
-        "is_license_valid": [
-          "0x584658"
-        ]
-      },
-      "validation": {
-        "offset": "0065671a",
-        "func_size": 61
-      },
-      "patches": [
-        {
-          "name": "persistent_license_check_1",
-          "kind": "nop-call",
-          "offset": "00571483",
-          "length": 5,
-          "original": "e892520e00",
-          "patched": "90 90 90 90 90",
-          "comment": "call into shared validation fn",
-          "context_before": "24c0000000ff5010488d7c2410e83518e5ff488b7c2450e845ece6ff498bb42480020000488d3d1f250000ba88130000",
-          "context_after": "498bb42480020000488d3d88260000ba",
-          "func_size": null,
-          "call_timeout": 5000
-        },
-        {
-          "name": "persistent_license_check_2",
-          "kind": "nop-call",
-          "offset": "0057149c",
-          "length": 5,
-          "original": "e879520e00",
-          "patched": "90 90 90 90 90",
-          "comment": "call into shared validation fn",
-          "context_before": "ece6ff498bb42480020000488d3d1f250000ba88130000e892520e00498bb42480020000488d3d88260000ba983a0000",
-          "context_after": "4c89e7e8c1260000bf28020000e8adc0",
-          "func_size": null,
-          "call_timeout": 15000
-        },
-        {
-          "name": "thread_check_license",
-          "kind": "entry-ret0",
-          "offset": "00586048",
-          "length": 4,
-          "original": "55415741",
-          "patched": "48 31 c0 c3",
-          "comment": "r2 size 1516",
-          "context_before": null,
-          "context_after": null,
-          "func_size": 1516,
-          "locator_strings": [
-            "sublime-license-check/3.0",
-            "license.sublimehq.com",
-            "license_check",
-            "/check/"
-          ]
-        },
-        {
-          "name": "thread_license_notification",
-          "kind": "entry-ret0",
-          "offset": "0058437c",
-          "length": 4,
-          "original": "41545348",
-          "patched": "48 31 c0 c3",
-          "comment": "r2 size 531",
-          "context_before": null,
-          "context_after": null,
-          "func_size": 531,
-          "locator_strings": [
-            "sublime-version-check/3.0",
-            "/license_notification",
-            "license_notification"
-          ]
-        },
-        {
-          "name": "crash_reporter",
-          "kind": "entry-ret0",
-          "offset": "008b4b73",
-          "length": 4,
-          "original": "55415741",
-          "patched": "48 31 c0 c3",
-          "comment": "r2 size 947",
-          "context_before": null,
-          "context_after": null,
-          "func_size": 947,
-          "locator_strings": [
-            "crash_handler",
-            "/Crash Reports",
-            "ident",
-            "hash"
-          ]
-        },
-        {
-          "name": "is_license_valid",
-          "kind": "entry-ret0",
-          "offset": "00584658",
-          "length": 4,
-          "original": "55415741",
-          "patched": "48 31 c0 c3",
-          "comment": "r2 size 5157",
-          "context_before": null,
-          "context_after": null,
-          "func_size": 5157,
-          "locator_strings": [
-            "14license_window",
-            "E52D",
-            "EA7E",
-            "E3D2"
+      "arches": {
+        "x86_64-linux": {
+          "url": "https://download.sublimetext.com/sublime_text_build_4200_x64.tar.xz",
+          "sha256hex": "36f69c551ad18ee46002be4d9c523fe545d93b67fea67beea731e724044b469f",
+          "sha256": null,
+          "based_on": "stable-4200 reference table (ground truth, byte-verified)",
+          "mapping": {
+            "persistent_license_check_1": [
+              "0x571483"
+            ],
+            "persistent_license_check_2": [
+              "0x57149c"
+            ],
+            "thread_check_license": [
+              "0x586048"
+            ],
+            "thread_license_notification": [
+              "0x58437c"
+            ],
+            "crash_reporter": [
+              "0x8b4b73"
+            ],
+            "is_license_valid": [
+              "0x584658"
+            ]
+          },
+          "validation": {
+            "offset": "0065671a",
+            "func_size": 61
+          },
+          "patches": [
+            {
+              "name": "persistent_license_check_1",
+              "kind": "nop-call",
+              "offset": "00571483",
+              "length": 5,
+              "original": "e892520e00",
+              "patched": "90 90 90 90 90",
+              "comment": "call into shared validation fn",
+              "context_before": "24c0000000ff5010488d7c2410e83518e5ff488b7c2450e845ece6ff498bb42480020000488d3d1f250000ba88130000",
+              "context_after": "498bb42480020000488d3d88260000ba",
+              "func_size": null,
+              "call_timeout": 5000
+            },
+            {
+              "name": "persistent_license_check_2",
+              "kind": "nop-call",
+              "offset": "0057149c",
+              "length": 5,
+              "original": "e879520e00",
+              "patched": "90 90 90 90 90",
+              "comment": "call into shared validation fn",
+              "context_before": "ece6ff498bb42480020000488d3d1f250000ba88130000e892520e00498bb42480020000488d3d88260000ba983a0000",
+              "context_after": "4c89e7e8c1260000bf28020000e8adc0",
+              "func_size": null,
+              "call_timeout": 15000
+            },
+            {
+              "name": "thread_check_license",
+              "kind": "entry-ret0",
+              "offset": "00586048",
+              "length": 4,
+              "original": "55415741",
+              "patched": "48 31 c0 c3",
+              "comment": "r2 size 1516",
+              "context_before": null,
+              "context_after": null,
+              "func_size": 1516,
+              "locator_strings": [
+                "sublime-license-check/3.0",
+                "license.sublimehq.com",
+                "license_check",
+                "/check/"
+              ]
+            },
+            {
+              "name": "thread_license_notification",
+              "kind": "entry-ret0",
+              "offset": "0058437c",
+              "length": 4,
+              "original": "41545348",
+              "patched": "48 31 c0 c3",
+              "comment": "r2 size 531",
+              "context_before": null,
+              "context_after": null,
+              "func_size": 531,
+              "locator_strings": [
+                "sublime-version-check/3.0",
+                "/license_notification",
+                "license_notification"
+              ]
+            },
+            {
+              "name": "crash_reporter",
+              "kind": "entry-ret0",
+              "offset": "008b4b73",
+              "length": 4,
+              "original": "55415741",
+              "patched": "48 31 c0 c3",
+              "comment": "r2 size 947",
+              "context_before": null,
+              "context_after": null,
+              "func_size": 947,
+              "locator_strings": [
+                "crash_handler",
+                "/Crash Reports",
+                "ident",
+                "hash"
+              ]
+            },
+            {
+              "name": "is_license_valid",
+              "kind": "entry-ret0",
+              "offset": "00584658",
+              "length": 4,
+              "original": "55415741",
+              "patched": "48 31 c0 c3",
+              "comment": "r2 size 5157",
+              "context_before": null,
+              "context_after": null,
+              "func_size": 5157,
+              "locator_strings": [
+                "14license_window",
+                "E52D",
+                "EA7E",
+                "E3D2"
+              ]
+            }
           ]
         }
-      ]
+      }
     },
     "4215": {
       "build": "4215",
-      "url": "https://download.sublimetext.com/sublime_text_build_4215_x64.tar.xz",
-      "sha256hex": "c153f418d3ab26b90ecce8c02a82e4e961025ed7a65f7e25060a5457d43e88d9",
-      "sha256": "1nc87va5fm0a0qjpwpx6sxg04qg9wj12mh78rh7bj9mbsccg8ly1",
-      "based_on": "retargeted from 4200 via gen_patches.py",
-      "mapping": {
-        "validation": [
-          "0065671a",
-          "0x620362"
-        ],
-        "persistent_license_check_1": [
-          "0x571483",
-          "0x5374c7"
-        ],
-        "persistent_license_check_2": [
-          "0x57149c",
-          "0x5374e0"
-        ],
-        "thread_check_license": [
-          "0x586048",
-          "0x54b3da"
-        ],
-        "thread_license_notification": [
-          "0x58437c",
-          "0x5496d0"
-        ],
-        "crash_reporter": [
-          "0x8b4b73",
-          "0x8f6553"
-        ],
-        "is_license_valid": [
-          "0x584658",
-          "0x5499b0"
-        ]
-      },
-      "validation": {
-        "offset": "00620362",
-        "func_size": 61
-      },
-      "patches": [
-        {
-          "name": "persistent_license_check_1",
-          "kind": "nop-call",
-          "offset": "005374c7",
-          "length": 5,
-          "original": "e8968e0e00",
-          "patched": "90 90 90 90 90",
-          "comment": "retargeted from 4200 0x571483 -> 0x5374c7",
-          "context_before": "2420010000ff5010488d7c2410e80150e7ff488b7c2460e8a54ce9ff498bb42480020000488d3d1b250000ba88130000",
-          "context_after": "498bb42480020000488d3d84260000ba",
-          "func_size": null,
-          "call_timeout": 5000
-        },
-        {
-          "name": "persistent_license_check_2",
-          "kind": "nop-call",
-          "offset": "005374e0",
-          "length": 5,
-          "original": "e87d8e0e00",
-          "patched": "90 90 90 90 90",
-          "comment": "retargeted from 4200 0x57149c -> 0x5374e0",
-          "context_before": "4ce9ff498bb42480020000488d3d1b250000ba88130000e8968e0e00498bb42480020000488d3d84260000ba983a0000",
-          "context_after": "4c89e7e8bd260000bf28020000e8095c",
-          "func_size": null,
-          "call_timeout": 15000
-        },
-        {
-          "name": "thread_check_license",
-          "kind": "entry-ret0",
-          "offset": "0054b3da",
-          "length": 4,
-          "original": "55415741",
-          "patched": "48 31 c0 c3",
-          "comment": "retargeted from 4200 0x586048 -> 0x54b3da",
-          "context_before": null,
-          "context_after": null,
-          "func_size": 1516,
-          "locator_strings": [
-            "sublime-license-check/3.0",
-            "license.sublimehq.com",
-            "license_check",
-            "/check/"
-          ]
-        },
-        {
-          "name": "thread_license_notification",
-          "kind": "entry-ret0",
-          "offset": "005496d0",
-          "length": 4,
-          "original": "41574156",
-          "patched": "48 31 c0 c3",
-          "comment": "retargeted from 4200 0x58437c -> 0x5496d0",
-          "context_before": null,
-          "context_after": null,
-          "func_size": 535,
-          "locator_strings": [
-            "sublime-version-check/3.0",
-            "/license_notification",
-            "license_notification"
-          ]
-        },
-        {
-          "name": "crash_reporter",
-          "kind": "entry-ret0",
-          "offset": "008f6553",
-          "length": 4,
-          "original": "55415741",
-          "patched": "48 31 c0 c3",
-          "comment": "retargeted from 4200 0x8b4b73 -> 0x8f6553",
-          "context_before": null,
-          "context_after": null,
-          "func_size": 6665,
-          "locator_strings": [
-            "crash_handler",
-            "/Crash Reports",
-            "ident",
-            "hash"
-          ]
-        },
-        {
-          "name": "is_license_valid",
-          "kind": "entry-ret0",
-          "offset": "005499b0",
-          "length": 4,
-          "original": "55415741",
-          "patched": "48 31 c0 c3",
-          "comment": "retargeted from 4200 0x584658 -> 0x5499b0",
-          "context_before": null,
-          "context_after": null,
-          "func_size": 5169,
-          "locator_strings": [
-            "14license_window",
-            "E52D",
-            "EA7E",
-            "E3D2"
-          ]
-        }
-      ],
       "arches": {
+        "x86_64-linux": {
+          "url": "https://download.sublimetext.com/sublime_text_build_4215_x64.tar.xz",
+          "sha256hex": "c153f418d3ab26b90ecce8c02a82e4e961025ed7a65f7e25060a5457d43e88d9",
+          "sha256": "1nc87va5fm0a0qjpwpx6sxg04qg9wj12mh78rh7bj9mbsccg8ly1",
+          "based_on": "retargeted from 4200 via gen_patches.py",
+          "mapping": {
+            "validation": [
+              "0065671a",
+              "0x620362"
+            ],
+            "persistent_license_check_1": [
+              "0x571483",
+              "0x5374c7"
+            ],
+            "persistent_license_check_2": [
+              "0x57149c",
+              "0x5374e0"
+            ],
+            "thread_check_license": [
+              "0x586048",
+              "0x54b3da"
+            ],
+            "thread_license_notification": [
+              "0x58437c",
+              "0x5496d0"
+            ],
+            "crash_reporter": [
+              "0x8b4b73",
+              "0x8f6553"
+            ],
+            "is_license_valid": [
+              "0x584658",
+              "0x5499b0"
+            ]
+          },
+          "validation": {
+            "offset": "00620362",
+            "func_size": 61
+          },
+          "patches": [
+            {
+              "name": "persistent_license_check_1",
+              "kind": "nop-call",
+              "offset": "005374c7",
+              "length": 5,
+              "original": "e8968e0e00",
+              "patched": "90 90 90 90 90",
+              "comment": "retargeted from 4200 0x571483 -> 0x5374c7",
+              "context_before": "2420010000ff5010488d7c2410e80150e7ff488b7c2460e8a54ce9ff498bb42480020000488d3d1b250000ba88130000",
+              "context_after": "498bb42480020000488d3d84260000ba",
+              "func_size": null,
+              "call_timeout": 5000
+            },
+            {
+              "name": "persistent_license_check_2",
+              "kind": "nop-call",
+              "offset": "005374e0",
+              "length": 5,
+              "original": "e87d8e0e00",
+              "patched": "90 90 90 90 90",
+              "comment": "retargeted from 4200 0x57149c -> 0x5374e0",
+              "context_before": "4ce9ff498bb42480020000488d3d1b250000ba88130000e8968e0e00498bb42480020000488d3d84260000ba983a0000",
+              "context_after": "4c89e7e8bd260000bf28020000e8095c",
+              "func_size": null,
+              "call_timeout": 15000
+            },
+            {
+              "name": "thread_check_license",
+              "kind": "entry-ret0",
+              "offset": "0054b3da",
+              "length": 4,
+              "original": "55415741",
+              "patched": "48 31 c0 c3",
+              "comment": "retargeted from 4200 0x586048 -> 0x54b3da",
+              "context_before": null,
+              "context_after": null,
+              "func_size": 1516,
+              "locator_strings": [
+                "sublime-license-check/3.0",
+                "license.sublimehq.com",
+                "license_check",
+                "/check/"
+              ]
+            },
+            {
+              "name": "thread_license_notification",
+              "kind": "entry-ret0",
+              "offset": "005496d0",
+              "length": 4,
+              "original": "41574156",
+              "patched": "48 31 c0 c3",
+              "comment": "retargeted from 4200 0x58437c -> 0x5496d0",
+              "context_before": null,
+              "context_after": null,
+              "func_size": 535,
+              "locator_strings": [
+                "sublime-version-check/3.0",
+                "/license_notification",
+                "license_notification"
+              ]
+            },
+            {
+              "name": "crash_reporter",
+              "kind": "entry-ret0",
+              "offset": "008f6553",
+              "length": 4,
+              "original": "55415741",
+              "patched": "48 31 c0 c3",
+              "comment": "retargeted from 4200 0x8b4b73 -> 0x8f6553",
+              "context_before": null,
+              "context_after": null,
+              "func_size": 6665,
+              "locator_strings": [
+                "crash_handler",
+                "/Crash Reports",
+                "ident",
+                "hash"
+              ]
+            },
+            {
+              "name": "is_license_valid",
+              "kind": "entry-ret0",
+              "offset": "005499b0",
+              "length": 4,
+              "original": "55415741",
+              "patched": "48 31 c0 c3",
+              "comment": "retargeted from 4200 0x584658 -> 0x5499b0",
+              "context_before": null,
+              "context_after": null,
+              "func_size": 5169,
+              "locator_strings": [
+                "14license_window",
+                "E52D",
+                "EA7E",
+                "E3D2"
+              ]
+            }
+          ]
+        },
         "aarch64-linux": {
           "url": "https://download.sublimetext.com/sublime_text_build_4215_arm64.tar.xz",
           "sha256hex": "d314665a4272f33551503432372a34516dbb5a9a12dce2a47042c1942f66ee79",
           "sha256": "0ygfcqpr9ha2f2jf5p0jk9dbnvai6hm3fcila18kbwvj89d6c56k",
           "based_on": "cross-arch match from x64 4215 entry: shared string xrefs per function, 5000/15000 pair for persistent checks; byte-verified by nix precondition check. Future builds: retargeted same-arch by gen_patches.py (arm_strings/arm_call_timeout locators)",
+          "mapping": {},
           "validation": {
             "offset": "0067c4b8",
             "func_size": 80

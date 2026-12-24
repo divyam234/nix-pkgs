@@ -611,14 +611,14 @@ def cmd_update(args: argparse.Namespace) -> int:
     if not args.tarball:
         raise SystemExit("--tarball is required unless --arm-only is given")
 
+    ref_x64 = ref["arches"]["x86_64-linux"]
     blob, digest, url = fetch_tarball(args.tarball, args.new_version)
     delta = exec_delta(blob)
     log(f"[elf] exec fileoff->vaddr delta: +0x{delta:x}")
 
     tmp_path = _write_temp(blob, args.new_version)
 
-    new_entry: dict = {
-        "build": args.new_version,
+    new_x64: dict = {
         "url": url
         if url.startswith("http")
         else f"https://download.sublimetext.com/sublime_text_build_{args.new_version}_x64.tar.xz",
@@ -632,12 +632,12 @@ def cmd_update(args: argparse.Namespace) -> int:
 
     # nop sites: the 5000/15000 timeout call pair (same scheme as ARM);
     # its common target is the anchor. No pair -> fail loudly.
-    nop_specs = [p for p in ref["patches"] if p["kind"] == "nop-call"]
+    nop_specs = [p for p in ref_x64["patches"] if p["kind"] == "nop-call"]
     timeouts = {
         p["name"]: _call_timeout(p) or (5000 if i == 0 else 15000)
         for i, p in enumerate(nop_specs)
     }
-    entry_specs = [p for p in ref["patches"] if p["kind"] == "entry-ret0"]
+    entry_specs = [p for p in ref_x64["patches"] if p["kind"] == "entry-ret0"]
     wanted = {s for p in entry_specs for s in _locator_strings(p)}
     x64_func_strings, x64_records, x64_fdes = _x64_scan(
         blob, tmp_path, wanted, set(timeouts.values())
@@ -684,19 +684,19 @@ def cmd_update(args: argparse.Namespace) -> int:
         entry_sizes[name] = size
 
     # build the new entry (snapshot pristine bytes as `original`)
-    new_entry["validation"] = {
+    new_x64["validation"] = {
         "offset": f"{anchor:08x}",
         "func_size": anchor_rng[1] - anchor_rng[0],
     }
-    new_entry["mapping"]["validation"] = [
-        ref["validation"]["offset"],
+    new_x64["mapping"]["validation"] = [
+        ref_x64["validation"]["offset"],
         f"0x{anchor:x}",
     ]
-    for spec in ref["patches"]:
+    for spec in ref_x64["patches"]:
         name = spec["name"]
         off = nop_hits[name] if spec["kind"] == "nop-call" else entry_hits[name]
         ln = spec["length"]
-        new_entry["mapping"][name] = [
+        new_x64["mapping"][name] = [
             f"0x{int(spec['offset'], 16):x}",
             f"0x{off:x}",
         ]
@@ -713,34 +713,30 @@ def cmd_update(args: argparse.Namespace) -> int:
         else:
             new_spec.pop("func_body", None)
             new_spec["func_size"] = entry_sizes[name]
-        new_entry["patches"].append(new_spec)
+        new_x64["patches"].append(new_spec)
 
+    new_entry: dict = {
+        "build": args.new_version,
+        "arches": {"x86_64-linux": new_x64},
+    }
     if getattr(args, "arm_tarball", None):
         # Same command, second arch: retarget ARM from the *reference*
-        # version's ARM entry and attach it to the new x64 entry, so a
-        # version bump never silently drops aarch64 support.
-        new_entry["arches"] = {
-            "aarch64-linux": build_arm_entry(
-                ref, args.ref_version, args.new_version, args.arm_tarball
-            )
-        }
+        # version's ARM entry, so a version bump never drops aarch64.
+        new_entry["arches"]["aarch64-linux"] = build_arm_entry(
+            ref, args.ref_version, args.new_version, args.arm_tarball
+        )
 
     print("\n--- new entry ---")
     print(json.dumps(new_entry, indent=2))
     print("\n--- xxd lines ---")
-    for p in new_entry["patches"]:
-        print(
-            f"echo '{p['offset']}: {p['patched']}' | xxd -r - sublime_text   # {p['name']}"
-        )
-    for p in new_entry.get("arches", {}).get("aarch64-linux", {}).get(
-        "patches", []
-    ):
-        print(
-            f"echo '{p['offset']}: {p['patched']}' | xxd -r - sublime_text   # {p['name']} (aarch64-linux)"
-        )
+    for arch_key, arch_entry in new_entry["arches"].items():
+        for p in arch_entry["patches"]:
+            print(
+                f"echo '{p['offset']}: {p['patched']}' | xxd -r - sublime_text   # {p['name']} ({arch_key})"
+            )
     print("\n--- default.nix ---")
     print(f'    buildVersion = "{args.new_version}";')
-    print(f'      sha256 = "{new_entry["sha256"]}";')
+    print(f'      sha256 = "{new_x64["sha256"]}";')
 
     if args.write:
         if args.new_version in db["versions"] and not args.force:

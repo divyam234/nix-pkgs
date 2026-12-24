@@ -289,7 +289,9 @@ def build_sublime(cfg, output, version, env=None):
         run(*argv, cwd=ROOT, env=env, capture=True)
         entry = json.loads(candidate.read_text())["versions"][version]
         current_entry = json.loads(patches_file.read_text())["versions"][current]
-        if len(entry["patches"]) != len(current_entry["patches"]):
+        x64 = entry.get("arches", {}).get("x86_64-linux", {})
+        current_x64 = current_entry.get("arches", {}).get("x86_64-linux", {})
+        if len(x64.get("patches", [])) != len(current_x64.get("patches", [])):
             raise RuntimeError("Sublime patch site count changed; review manually")
         current_arm = current_entry.get("arches", {}).get("aarch64-linux")
         new_arm = entry.get("arches", {}).get("aarch64-linux")
@@ -336,12 +338,11 @@ def verify_sublime(cfg, directory, version):
         )
     data = json.loads(patches_file.read_text())
     entry = data.get("versions", {}).get(version)
-    if not isinstance(entry, dict) or not entry.get("patches"):
+    if not isinstance(entry, dict) or not entry.get("arches"):
         raise ValueError("Sublime patches.json has no entry for release version")
-    for patch in entry["patches"]:
-        if not {"name", "offset", "original", "patched"} <= set(patch):
-            raise ValueError("Sublime patch entry is missing required fields")
-    for arch, arch_entry in entry.get("arches", {}).items():
+    if "x86_64-linux" not in entry["arches"]:
+        raise ValueError("Sublime patches.json entry is missing x86_64-linux")
+    for arch, arch_entry in entry["arches"].items():
         if not arch_entry.get("url") or not arch_entry.get("sha256"):
             raise ValueError(f"Sublime {arch} patch entry is missing url/sha256")
         if not arch_entry.get("patches"):
