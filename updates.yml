@@ -155,6 +155,22 @@ packages:
       aarch64-linux:
         name: gdl_Linux_arm64.tar.gz
 
+  iets:
+    repo: numtide/iets
+    file: pkgs/iets/source.json
+    tagPrefix: v
+    version:
+      source: tag
+    assets:
+      x86_64-linux:
+        name: iets-{version}-x86_64-linux
+      aarch64-linux:
+        name: iets-{version}-aarch64-linux
+    test:
+      command: bin/iets
+      args: [version]
+      expectedOutput: '{version}'
+
   opencode:
     source: npm
     package: '@opencode/cli'

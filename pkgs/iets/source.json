@@ -1,0 +1,13 @@
+{
+  "version": "0.5.0",
+  "sources": {
+    "x86_64-linux": {
+      "asset": "iets-0.5.0-x86_64-linux",
+      "hash": "sha256-QxN6ApMvhtsneJXWGy0IMMC2wOdwBLeqZGsWg/I+o4E="
+    },
+    "aarch64-linux": {
+      "asset": "iets-0.5.0-aarch64-linux",
+      "hash": "sha256-HOBFciSae2cEHg7xnGQebZCKwwp1FrdHqjw1HrNABR8="
+    }
+  }
+}
