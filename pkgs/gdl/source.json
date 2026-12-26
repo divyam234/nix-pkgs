@@ -1,13 +1,13 @@
 {
-  "version": "1.1.7",
+  "version": "1.1.8",
   "sources": {
     "x86_64-linux": {
       "asset": "gdl_Linux_x86_64.tar.gz",
-      "hash": "sha256-RLjUH+3GlIf6oCKH7HxOd7BVX+9W0ovett1+M8FiX/o="
+      "hash": "sha256-Ur7eDPW614TWI1uhJ4c0UZRZ4HNtL0hDuvnVK0+JeXI="
     },
     "aarch64-linux": {
       "asset": "gdl_Linux_arm64.tar.gz",
-      "hash": "sha256-L3yxRM7kNWz6Mheig446W8r7Hqp0tz53uF9d4k0V8SI="
+      "hash": "sha256-WC504TfyP+P8B6OfBwaaKXSAzFfRNCguXw5fcRoF0pw="
     }
   }
 }
