@@ -82,6 +82,7 @@
             !(builtins.elem name [
               "aria2"
               "luciole"
+              "nordvpn"
               "tern-headless"
               "umbriel"
             ])
