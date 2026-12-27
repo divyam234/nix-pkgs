@@ -158,6 +158,10 @@ pkgs.fetchFromGitHub {{
   fetchSubmodules = {str(fetch_submodules).lower()};
 }}
 '''
+    return prefetch_nix_hash(expr, f"source for {repo}@{rev}")
+
+
+def prefetch_nix_hash(expr, description):
     with tempfile.NamedTemporaryFile("w", suffix=".nix") as file:
         file.write(expr)
         file.flush()
@@ -173,7 +177,7 @@ pkgs.fetchFromGitHub {{
     match = re.search(r"got:\s+(sha256-[A-Za-z0-9+/=]+)", output)
     if not match:
         raise RuntimeError(
-            f"could not prefetch source hash for {repo}@{rev}\n{output.strip()}"
+            f"could not prefetch hash for {description}\n{output.strip()}"
         )
     return match.group(1)
 
@@ -409,8 +413,8 @@ def prepare_update(repo_root, package_name, config):
     if config.get("source") == "github-head":
         return prepare_github_head_update(repo_root, package_name, config)
 
-    if config.get("source") == "github-tag":
-        return prepare_github_tag_update(repo_root, package_name, config)
+    if config.get("source") == "git-tag":
+        return prepare_git_tag_update(repo_root, package_name, config)
 
     if config.get("source") == "npm":
         return prepare_npm_update(repo_root, package_name, config)
@@ -710,46 +714,73 @@ def prepare_github_release_flake_update(repo_root, package_name, config):
     )
 
 
-def prepare_github_tag_update(repo_root, package_name, config):
+def latest_git_tag(url, prefix):
+    output = run_command(
+        ["git", "ls-remote", "--tags", "--", url], capture=True
+    ).stdout
+    tags = {}
+    for line in output.splitlines():
+        rev, ref = line.split("\t", 1)
+        tags[ref] = rev
+    candidates = []
+    for ref, rev in tags.items():
+        name = ref.removeprefix("refs/tags/")
+        if not name.startswith(prefix):
+            continue
+        version = parse_semver(name.removeprefix(prefix))
+        if version and not version.prerelease and not version.build:
+            candidates.append((version, name, tags.get(ref + "^{}", rev)))
+    if not candidates:
+        raise RuntimeError(f"no stable version tag found in {url}")
+    version, tag, rev = max(candidates)
+    return str(version), tag, rev
+
+
+def prefetch_git_package_hash(package_name, source, field, output):
+    expr = f'''
+let
+  flake = builtins.getFlake {json.dumps(f"path:{REPO_ROOT}")};
+  pkg = flake.packages.${{builtins.currentSystem}}.{json.dumps(package_name)};
+  source = builtins.fromJSON {json.dumps(json.dumps(source))};
+in
+(pkg.override {{
+  source = source // {{ {field} = flake.inputs.nixpkgs.lib.fakeHash; }};
+}}).{output}
+'''
+    return prefetch_nix_hash(expr, f"{package_name} {output} at {source['rev']}")
+
+
+def prepare_git_tag_update(repo_root, package_name, config):
     package_file = repo_root / config["file"]
     package_text = package_file.read_text()
     metadata = json.loads(package_text)
-    old_version = metadata["version"]
-    old_rev = metadata["rev"]
-
-    release = select_release(run_gh_selected_releases(config), config)
-    tag = release["tag_name"]
-    new_version = release_version(release, config)
-    old_semver = parse_semver(old_version)
-    new_semver = parse_semver(new_version)
-    if old_semver and new_semver and new_semver < old_semver:
+    old_version, old_rev = metadata["version"], metadata["rev"]
+    version, tag, rev = latest_git_tag(metadata["url"], config.get("tagPrefix", ""))
+    if semver.Version.parse(version) < semver.Version.parse(old_version):
         raise RuntimeError(
-            f"refusing to downgrade {package_name} from {old_version} to {new_version}"
+            f"refusing to downgrade {package_name} from {old_version} to {version}"
         )
-    if not re.fullmatch(r"[A-Za-z0-9._+-]+", tag):
-        raise RuntimeError(f"unsupported release tag: {tag}")
-    commit = run_gh_commit(config["repo"], tag)
-    rev = commit["sha"]
-    source_hash = prefetch_github_source(
-        config["repo"],
-        rev,
-        fetch_submodules=config.get("fetchSubmodules", False),
-    )
-    metadata.update(version=new_version, rev=rev, hash=source_hash)
+
+    metadata.update(version=version, rev=rev)
+    if rev != old_rev:
+        metadata["hash"] = prefetch_git_package_hash(
+            package_name, metadata, "hash", "src"
+        )
+        if "vendorHash" in metadata:
+            metadata["vendorHash"] = prefetch_git_package_hash(
+                package_name, metadata, "vendorHash", "goModules"
+            )
     updated_text = render_metadata(metadata)
+    source = {"oldRev": old_rev, "rev": rev, "hash": metadata["hash"]}
+    if "vendorHash" in metadata:
+        source["vendorHash"] = metadata["vendorHash"]
     return PackageUpdate(
         name=package_name,
         file=package_file,
         old_version=old_version,
-        new_version=new_version,
+        new_version=version,
         tag=tag,
-        sources={
-            "source": {
-                "oldRev": old_rev,
-                "rev": rev,
-                "hash": source_hash,
-            }
-        },
+        sources={"source": source},
         changed=updated_text != package_text,
         text=updated_text,
     )

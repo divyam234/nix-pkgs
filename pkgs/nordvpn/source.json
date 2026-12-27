@@ -1,13 +1,7 @@
 {
   "version": "6.2.1",
-  "sources": {
-    "x86_64-linux": {
-      "asset": "nordvpn-v6.2.1-linux-amd64.tar.gz",
-      "hash": "sha256-7J7AZO98SGDaXkz0lYGxyY01hv5juDBoDuHPehrGUXk="
-    },
-    "aarch64-linux": {
-      "asset": "nordvpn-v6.2.1-linux-arm64.tar.gz",
-      "hash": "sha256-tUpFO0/aJShwmfUt/3EL6bdUzRTH9GQ61VjwgnHnDhQ="
-    }
-  }
+  "url": "https://github.com/NordSecurity/nordvpn-linux.git",
+  "rev": "8bf9096d6290fd8f2d07277745874857923ebab1",
+  "hash": "sha256-cy+7a6/6gr7hEJi0Q83IJFfRjXK7mapjzRoQwJ92CjM=",
+  "vendorHash": "sha256-gb6+w8TYlNkcSWUKOaNEw/ghDIn1X5pVd5al17FX5gU="
 }

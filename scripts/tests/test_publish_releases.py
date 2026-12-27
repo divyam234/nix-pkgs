@@ -25,7 +25,7 @@ class PublisherTests(unittest.TestCase):
         publishers = publish.publishers(packages, "all", "divyam234/nix-pkgs")
         self.assertEqual(
             set(publishers),
-            {"rclone", "nordvpn", "ida-pro", "sublime"},
+            {"rclone", "ida-pro", "sublime"},
         )
         for name in ("ida-pro", "sublime"):
             self.assertIn(

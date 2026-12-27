@@ -278,53 +278,8 @@ packages:
       expectedOutput: '{version}'
 
   nordvpn:
-    repo: divyam234/nix-pkgs
+    source: git-tag
     file: pkgs/nordvpn/source.json
-    tagPrefix: nordvpn-v
-    publish:
-      source:
-        type: github
-        repo: NordSecurity/nordvpn-linux
-      build:
-        type: go
-        dependencies: [gcc-aarch64-linux-gnu, libc6-dev-arm64-cross]
-        platforms:
-          x86_64-linux:
-            CC: gcc
-          aarch64-linux:
-            CC: aarch64-linux-gnu-gcc
-        env:
-          CGO_ENABLED: "1"
-        replacements:
-          - file: internal/constants.go
-            old: 'AppDataPathStatic = PrefixStaticPath("/usr/lib/nordvpn")'
-            new: 'AppDataPathStatic = func() string { executable, err := os.Executable(); if err != nil { return "." }; return filepath.Dir(executable) }()'
-        ldflags: ['-X main.Environment=prod', '-X main.Version={version}']
-        targets:
-          - {source: ./cmd/cli, output: bin/nordvpn}
-          - {source: ./cmd/daemon, output: bin/nordvpnd}
-          - {source: ./cmd/norduser, output: bin/norduserd}
-      archive:
-        required: [bin/nordvpn, bin/nordvpnd, bin/norduserd, share/icons/hicolor/scalable/apps/nordvpn.svg]
-        copy:
-          - {from: assets/icon.svg, to: share/icons/hicolor/scalable/apps/nordvpn.svg}
-        glob:
-          - {from: 'assets/tray-*.svg', to: share/icons/hicolor/scalable/apps, prefix: nordvpn-}
-      release:
-        title: NordVPN {version}
-      update:
-        build: true
-    release:
-      source: list
-      includePrereleases: true
-      tagPattern: '^nordvpn-v[0-9]+\.[0-9]+\.[0-9]+$'
-    version:
-      source: tag
-    assets:
-      x86_64-linux:
-        name: nordvpn-v{version}-linux-amd64.tar.gz
-      aarch64-linux:
-        name: nordvpn-v{version}-linux-arm64.tar.gz
 
   tern:
     source: stencil

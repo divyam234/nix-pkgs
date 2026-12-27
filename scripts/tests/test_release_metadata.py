@@ -93,26 +93,48 @@ class MetadataTests(unittest.TestCase):
             },
         )
 
-    def test_github_tag(self):
-        self.write({"version": "0.6.14", "rev": "old", "hash": "old-hash"})
-        config = {
-            "source": "github-tag",
-            "file": "source.json",
-            "repo": "example/app",
-            "tagPrefix": "v",
-            "version": {"source": "tag"},
-        }
-        release = {"tag_name": "v0.7.0"}
+    def test_git_tag_updates_both_hashes_for_annotated_stable_tag(self):
+        url = "https://example.com/app.git"
+        self.write(
+            {
+                "version": "1.9.0",
+                "url": url,
+                "rev": "old",
+                "hash": "old-hash",
+                "vendorHash": "old-vendor-hash",
+            }
+        )
+        refs = (
+            "old\trefs/tags/v1.9.0\n"
+            "tag-object\trefs/tags/v1.10.0\n"
+            "commit\trefs/tags/v1.10.0^{}\n"
+            "candidate\trefs/tags/v1.11.0-rc.1\n"
+        )
         with (
-            patch.object(updater, "run_gh_selected_releases", return_value=[release]),
-            patch.object(updater, "select_release", return_value=release),
-            patch.object(updater, "run_gh_commit", return_value={"sha": "new"}),
-            patch.object(updater, "prefetch_github_source", return_value="new-hash"),
+            patch.object(updater, "run_command") as git,
+            patch.object(
+                updater,
+                "prefetch_git_package_hash",
+                side_effect=["new-hash", "new-vendor-hash"],
+            ) as prefetch,
         ):
-            update = updater.prepare_update(self.root, "example", config)
+            git.return_value.stdout = refs
+            update = updater.prepare_update(
+                self.root,
+                "example",
+                {"source": "git-tag", "file": "source.json", "tagPrefix": "v"},
+            )
+        self.assertEqual(update.tag, "v1.10.0")
+        self.assertEqual(prefetch.call_args_list[1].args[1]["hash"], "new-hash")
         self.assert_update(
             update,
-            {"version": "0.7.0", "rev": "new", "hash": "new-hash"},
+            {
+                "version": "1.10.0",
+                "url": url,
+                "rev": "commit",
+                "hash": "new-hash",
+                "vendorHash": "new-vendor-hash",
+            },
         )
 
     def denial_config(self):
