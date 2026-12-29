@@ -1,15 +1,15 @@
 {
-  "version": "1.0.5",
+  "version": "1.0.6",
   "sources": {
     "x86_64-linux": {
-      "asset": "Tern-1.0.5-linux-x86_64.tar.gz",
-      "hash": "sha256-zBrw+cvUHt/EuBSereYA0ppk0WxKFvBOwCDF0vp1Kqg=",
-      "url": "https://dl.stencil.so/builds/tern/20261227-063741-84aa050/Tern-1.0.5-linux-x86_64.tar.gz"
+      "asset": "Tern-1.0.6-linux-x86_64.tar.gz",
+      "hash": "sha256-f8yho0RAT8ktccT6MmWPC/2yqGMHGTrukiwvLpYdKvs=",
+      "url": "https://dl.stencil.so/builds/tern/20261228-030442-d6485d8/Tern-1.0.6-linux-x86_64.tar.gz"
     },
     "aarch64-linux": {
-      "asset": "Tern-1.0.5-linux-arm64.tar.gz",
-      "hash": "sha256-9XOQCBBlkloVH41ljAndGmovKpsGyPyWme9fj8c2Sig=",
-      "url": "https://dl.stencil.so/builds/tern/20261227-063741-84aa050/Tern-1.0.5-linux-arm64.tar.gz"
+      "asset": "Tern-1.0.6-linux-arm64.tar.gz",
+      "hash": "sha256-HNh6Zi6EsqPaIFR/8qndx6199c4/DrvV2hl5KvnNhXY=",
+      "url": "https://dl.stencil.so/builds/tern/20261228-030442-d6485d8/Tern-1.0.6-linux-arm64.tar.gz"
     }
   }
 }
