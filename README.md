@@ -15,7 +15,7 @@ Replace `rclone` with any package below.
 
 `antigravity-cli` (`agy`), `aria2`, `brave`, `bun`, `codeforge`, `denial` (ARM64),
 `gdl`, `iets`, `iets-classic`, `luciole`, `mcontrolcenter`, `nordvpn`, `opencode`, `pdfcraft`,
-`rclone`, `restic`, `sonora`, `sublime`, `tern`, `umbriel`, `zed-editor`, `zjstatus`.
+`rclone`, `restic`, `sonora`, `sublime`, `teldrive-desktop`, `tern`, `umbriel`, `zed-editor`, `zjstatus`.
 
 `nix build .#all` excludes aria2, Luciole and Umbriel to avoid lengthy source builds in CI.
 Build them explicitly with `nix build .#aria2`, `nix build .#luciole` or `nix build .#umbriel`.

@@ -1,0 +1,13 @@
+{
+  "version": "0.1.0-alpha.2",
+  "sources": {
+    "x86_64-linux": {
+      "asset": "teldrive-gpui-v0.1.0-alpha.2-linux-x86_64.tar.gz",
+      "hash": "sha256-Vb5UXk2Z1I9SGP0vMv4Ky5uzp3b+HQIRnwwJb4hT/Oo="
+    },
+    "aarch64-linux": {
+      "asset": "teldrive-gpui-v0.1.0-alpha.2-linux-aarch64.tar.gz",
+      "hash": "sha256-SmulQEe3yaNAJXnCyzveHZvLbp7TlVmGP5Bh4pYumoM="
+    }
+  }
+}

@@ -232,6 +232,21 @@ packages:
       args: [--version]
       expectedOutput: '{version}'
 
+  teldrive-desktop:
+    repo: tgdrive/teldrive-gpui
+    file: pkgs/teldrive-desktop/source.json
+    tagPrefix: v
+    release:
+      source: list
+      includePrereleases: true
+    version:
+      source: tag
+    assets:
+      x86_64-linux:
+        name: teldrive-gpui-v{version}-linux-x86_64.tar.gz
+      aarch64-linux:
+        name: teldrive-gpui-v{version}-linux-aarch64.tar.gz
+
   rclone:
     repo: divyam234/nix-pkgs
     file: pkgs/rclone/source.json
