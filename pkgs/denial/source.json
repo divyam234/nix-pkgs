@@ -1,15 +1,15 @@
 {
-  "version": "0.7.15",
+  "version": "0.7.16",
   "sources": {
     "shell": {
-      "asset": "denial-0.7.15-1-aarch64.pkg.tar.zst",
-      "hash": "sha256-bT6UvP/EeQNmggvyuZF31qvbvLW/y97jpm6NA5tlbDY=",
-      "url": "https://packages.denialwm.org/arch/aarch64/denial-0.7.15-1-aarch64.pkg.tar.zst"
+      "asset": "denial-0.7.16-1-aarch64.pkg.tar.zst",
+      "hash": "sha256-TX9h1YVc5tyenAdDdeDwX+OHUZ98kQr5dTjHvx2LWmM=",
+      "url": "https://packages.denialwm.org/arch/aarch64/denial-0.7.16-1-aarch64.pkg.tar.zst"
     },
     "engine": {
-      "asset": "denial-flutter-engine-1:0.7.15-1-aarch64.pkg.tar.zst",
-      "hash": "sha256-k7dk+coweRbmwK1euoSxhDSvEF4/dfJBxum1J4qCQ0g=",
-      "url": "https://packages.denialwm.org/arch/aarch64/denial-flutter-engine-1:0.7.15-1-aarch64.pkg.tar.zst"
+      "asset": "denial-flutter-engine-1:0.7.16-1-aarch64.pkg.tar.zst",
+      "hash": "sha256-FXcWvNihB3gCEAtzXGW6dHGAM7BOCVbuqIBRN7fho+I=",
+      "url": "https://packages.denialwm.org/arch/aarch64/denial-flutter-engine-1:0.7.16-1-aarch64.pkg.tar.zst"
     }
   }
 }
